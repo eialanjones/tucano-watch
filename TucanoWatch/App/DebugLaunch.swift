@@ -1,0 +1,34 @@
+import Foundation
+
+#if DEBUG
+/// Development-only launch arguments, so screens can be captured in the simulator (which has no touch input
+/// here) using the server's real state. Never compiled into release builds.
+///   -noPushPrompt          skip the notification permission prompt
+///   -screen <name>         after the first refresh open: home, queue, approval, question, compose
+enum DebugLaunch {
+    private static let args = ProcessInfo.processInfo.arguments
+
+    static var skipsPushPrompt: Bool { args.contains("-noPushPrompt") }
+
+    static var screenName: String? {
+        guard let i = args.firstIndex(of: "-screen"), i + 1 < args.count else { return nil }
+        return args[i + 1]
+    }
+}
+
+extension AppModel {
+    /// Opens the requested screen once, from the real pending items.
+    func applyDebugScreen() {
+        guard let name = DebugLaunch.screenName else { return }
+        switch name {
+        case "queue": screen = .queue
+        case "compose": screen = .compose(draft: "", agentId: nil)
+        case "approval":
+            for item in pending { if case .approval(let a) = item { screen = .approval(a.id); return } }
+        case "question":
+            for item in pending { if case .question(let q) = item { screen = .question(q.id); return } }
+        default: screen = .home
+        }
+    }
+}
+#endif

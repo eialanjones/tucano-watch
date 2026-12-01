@@ -28,6 +28,9 @@ final class AppModel {
     private var settledIDs = Set<String>()
     private var pushUploadFailed = false
     private var pushRetried = false
+    #if DEBUG
+    private var debugScreenApplied = false
+    #endif
 
     private init() {
         let key = Keychain.read()
@@ -135,6 +138,9 @@ final class AppModel {
             }
             if screen == .offline { screen = .home }
             reconcileScreen()
+            #if DEBUG
+            if !debugScreenApplied { debugScreenApplied = true; applyDebugScreen() }
+            #endif
             if pushUploadFailed, !pushRetried {
                 pushRetried = true
                 await uploadPushToken()
@@ -212,6 +218,9 @@ final class AppModel {
 
     func bootstrapPush() async {
         guard deviceKey != nil else { return }
+        #if DEBUG
+        if DebugLaunch.skipsPushPrompt { return }
+        #endif
         await Push.requestAndRegister()
     }
 
