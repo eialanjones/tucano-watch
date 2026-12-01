@@ -14,6 +14,19 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     GENERATE_INFOPLIST_FILE: YES
 targets:
+  TucanoContainer:
+    type: application.watchapp2-container
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources: []
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.mentorfy.tucano
+        PRODUCT_NAME: Tucano
+        INFOPLIST_KEY_CFBundleDisplayName: Tucano
+        TARGETED_DEVICE_FAMILY: "1"
+    dependencies:
+      - target: TucanoWatch
   TucanoWatch:
     type: application
     platform: watchOS
@@ -62,3 +75,10 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.mentorfy.tucano.watch.widgets
         GENERATE_INFOPLIST_FILE: NO
+schemes:
+  Tucano:
+    build:
+      targets:
+        TucanoContainer: all
+    archive:
+      config: Release
