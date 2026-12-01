@@ -1,0 +1,62 @@
+name: TucanoWatch
+options:
+  bundleIdPrefix: io.mentorfy.tucano
+  deploymentTarget:
+    watchOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    DEVELOPMENT_TEAM: 7ZR8T3UFXM
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: YES
+targets:
+  TucanoWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: TucanoWatch
+    entitlements:
+      path: TucanoWatch/TucanoWatch.entitlements
+      properties:
+        aps-environment: development
+        com.apple.security.application-groups:
+          - group.io.mentorfy.tucano.watch
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.mentorfy.tucano.watch
+        PRODUCT_NAME: Tucano
+        INFOPLIST_KEY_CFBundleDisplayName: Tucano
+        INFOPLIST_KEY_WKApplication: YES
+        INFOPLIST_KEY_WKWatchOnly: YES
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "O Tucano ouve o que você fala para mandar aos seus agentes."
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    dependencies:
+      - target: TucanoWatchWidgets
+  TucanoWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: TucanoWatchWidgets
+      - path: TucanoWatch/Shared
+      - path: TucanoWatch/Avatar
+      - path: TucanoWatch/Look
+    entitlements:
+      path: TucanoWatchWidgets/TucanoWatchWidgets.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.io.mentorfy.tucano.watch
+    info:
+      path: TucanoWatchWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Tucano
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.mentorfy.tucano.watch.widgets
+        GENERATE_INFOPLIST_FILE: NO
