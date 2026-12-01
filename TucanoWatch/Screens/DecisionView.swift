@@ -1,0 +1,90 @@
+import SwiftUI
+
+struct DecisionView: View {
+    let approval: PendingApproval
+    @Environment(AppModel.self) private var model
+
+    private var agent: WatchAgent? { model.agent(approval.agentId) }
+
+    var body: some View {
+        let tint = agent?.tint ?? .tucanoOrange
+        ZStack(alignment: .topLeading) {
+            TintedBackground(tint: tint, tint2: .aurora2(agent))
+            ScrollView {
+                VStack(spacing: 5) {
+                    AvatarView(definition: agent?.avatar, color: tint, state: .waiting, size: 44)
+                    Text("\(agent?.name ?? "Um agente") está esperando você")
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .foregroundStyle(tint)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(1)
+                    Text(approval.title)
+                        .font(.system(size: 17, weight: .bold, design: .rounded))
+                        .multilineTextAlignment(.center)
+                    if let why = approval.why, !why.isEmpty {
+                        Text(why)
+                            .font(.system(size: 12, design: .rounded))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.center)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 6)
+            }
+            Button {
+                Haptics.click()
+                Task { await model.decide(approval, approved: false) }
+            } label: {
+                VStack(spacing: 2) {
+                    Group {
+                        if model.busy {
+                            ProgressView()
+                        } else {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 12, weight: .bold))
+                        }
+                    }
+                    .frame(width: 40, height: 40)
+                    .contentShape(Circle())
+                    .tucanoGlass(Circle())
+                    Text("Recusar")
+                        .font(.system(size: 9, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .buttonStyle(.plain)
+            .disabled(model.busy)
+            .accessibilityLabel("Recusar")
+        }
+        .safeAreaInset(edge: .bottom) {
+            HStack(spacing: 6) {
+                MicPill(title: "“pode” ou “não”") {
+                    model.startListening(.decide(approvalId: approval.id))
+                }
+                .disabled(model.busy)
+                Button {
+                    Haptics.click()
+                    Task { await model.decide(approval, approved: true) }
+                } label: {
+                    Group {
+                        if model.busy {
+                            ProgressView().tint(.white)
+                        } else {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 18, weight: .heavy))
+                                .foregroundStyle(.white)
+                        }
+                    }
+                    .frame(width: 44, height: 44)
+                    .background(Circle().fill(Color.tucanoGreen))
+                }
+                .buttonStyle(.plain)
+                .disabled(model.busy)
+                .handGestureShortcut(.primaryAction)
+                .accessibilityLabel("Aprovar")
+            }
+            .padding(.horizontal, 4)
+        }
+    }
+}

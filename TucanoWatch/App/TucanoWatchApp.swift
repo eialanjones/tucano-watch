@@ -1,14 +1,17 @@
 import SwiftUI
 
-// PLACEHOLDER — replaced by the app front (B).
 @main
 struct TucanoWatchApp: App {
+    @WKApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @State private var model = AppModel.shared
+
     var body: some Scene {
         WindowGroup {
-            ZStack {
-                Aurora(tint: .tucanoOrange, tint2: .red)
-                Orb(level: 0, listening: false).frame(width: 100, height: 100)
-            }
+            RootView().environment(model)
         }
+        WKNotificationScene(controller: NotificationController.self, category: "APPROVE")
+        WKNotificationScene(controller: NotificationController.self, category: "OPEN")
+        WKNotificationScene(controller: NotificationController.self, category: "ASK")
+        WKNotificationScene(controller: NotificationController.self, category: "DONE")
     }
 }

@@ -1,0 +1,136 @@
+import Foundation
+
+enum APIError: Error, Sendable {
+    case unpaired
+    case decided(by: String?, state: String?)
+    case answered
+    case hold
+    case onlyInApp
+    case offline
+    case server(Int)
+    case badResponse
+    /// 404 {error:"gone"}: the item was already handled.
+    case gone
+    /// 429: too many attempts.
+    case rateLimited
+}
+
+enum PairPoll: Sendable {
+    case waiting
+    case key(String)
+    case expired
+}
+
+/// Thin client for `/api/watch/*` and `/pair/watch/*`. The device key travels as the `tucano=` cookie.
+struct API: Sendable {
+    let baseURL: URL
+    let key: String?
+
+    // MARK: Endpoints
+
+    func state() async throws -> WatchState {
+        try await call(request("GET", "/api/watch/state"))
+    }
+
+    func decide(id: String, _ body: DecideRequest) async throws {
+        let _: OkResponse = try await call(request("POST", "/api/watch/approvals/\(id)", json: body))
+    }
+
+    func answer(id: String, text: String) async throws {
+        let _: OkResponse = try await call(request("POST", "/api/watch/questions/\(id)", json: AnswerRequest(text: text)))
+    }
+
+    func hear(wav: Data) async throws -> HearResponse {
+        try await call(request("POST", "/api/watch/hear", body: wav, contentType: "audio/wav", timeout: 30))
+    }
+
+    func say(_ body: SayRequest) async throws -> SayResponse {
+        try await call(request("POST", "/api/watch/say", json: body))
+    }
+
+    func registerPush(_ body: PushRequest) async throws {
+        let _: OkResponse = try await call(request("POST", "/api/watch/push", json: body))
+    }
+
+    func pairStart() async throws -> PairStart {
+        try await call(request("POST", "/pair/watch/start"))
+    }
+
+    func pairPoll(_ pairId: String) async throws -> PairPoll {
+        let req = request("GET", "/pair/watch/poll", query: [URLQueryItem(name: "pairId", value: pairId)])
+        let (data, status) = try await raw(req)
+        switch status {
+        case 200:
+            guard let key = try? JSONDecoder().decode(PairKey.self, from: data) else { throw APIError.badResponse }
+            return .key(key.key)
+        case 202: return .waiting
+        case 410: return .expired
+        case 429: throw APIError.rateLimited
+        default: throw APIError.server(status)
+        }
+    }
+
+    // MARK: Plumbing
+
+    private func request(
+        _ method: String,
+        _ path: String,
+        query: [URLQueryItem] = [],
+        body: Data? = nil,
+        contentType: String? = nil,
+        timeout: TimeInterval = 15
+    ) -> URLRequest {
+        var comps = URLComponents(url: baseURL.appending(path: path), resolvingAgainstBaseURL: false) ?? URLComponents()
+        if !query.isEmpty { comps.queryItems = query }
+        var req = URLRequest(url: comps.url ?? baseURL, timeoutInterval: timeout)
+        req.httpMethod = method
+        req.httpShouldHandleCookies = false
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let key { req.setValue("tucano=\(key)", forHTTPHeaderField: "Cookie") }
+        if let body {
+            req.httpBody = body
+            req.setValue(contentType ?? "application/json", forHTTPHeaderField: "Content-Type")
+        }
+        return req
+    }
+
+    private func request(_ method: String, _ path: String, json: some Encodable) -> URLRequest {
+        request(method, path, body: try? JSONEncoder().encode(json), contentType: "application/json")
+    }
+
+    private func raw(_ req: URLRequest) async throws -> (Data, Int) {
+        do {
+            let (data, response) = try await URLSession.shared.data(for: req)
+            guard let http = response as? HTTPURLResponse else { throw APIError.badResponse }
+            return (data, http.statusCode)
+        } catch let error as URLError {
+            if error.code == .cancelled { throw CancellationError() }
+            throw APIError.offline
+        }
+    }
+
+    private func call<T: Decodable>(_ req: URLRequest) async throws -> T {
+        let (data, status) = try await raw(req)
+        switch status {
+        case 200..<300:
+            guard let value = try? JSONDecoder().decode(T.self, from: data) else { throw APIError.badResponse }
+            return value
+        case 401, 403:
+            throw APIError.unpaired
+        case 404:
+            let body = try? JSONDecoder().decode(APIErrorBody.self, from: data)
+            throw body?.error == "gone" ? APIError.gone : APIError.server(404)
+        case 429:
+            throw APIError.rateLimited
+        case 409:
+            let body = try? JSONDecoder().decode(APIErrorBody.self, from: data)
+            if body?.error == "answered" { throw APIError.answered }
+            throw APIError.decided(by: body?.by, state: body?.state)
+        case 422:
+            let body = try? JSONDecoder().decode(APIErrorBody.self, from: data)
+            throw body?.error == "hold" ? APIError.hold : APIError.onlyInApp
+        default:
+            throw APIError.server(status)
+        }
+    }
+}

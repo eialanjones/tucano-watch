@@ -1,0 +1,27 @@
+import Foundation
+
+/// Decodes one pending item, or nil when its type or shape is unknown to this app build.
+private struct LossyPendingItem: Decodable {
+    let item: PendingItem?
+
+    init(from decoder: Decoder) throws {
+        item = try? PendingItem(from: decoder)
+    }
+}
+
+/// A newer server may send item types this app does not know yet: skip those instead of failing the whole state.
+extension WatchState {
+    private enum Keys: String, CodingKey { case me, agents, pending }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        me = try c.decode(Me.self, forKey: .me)
+        agents = try c.decode([WatchAgent].self, forKey: .agents)
+        var list = try c.nestedUnkeyedContainer(forKey: .pending)
+        var items: [PendingItem] = []
+        while !list.isAtEnd {
+            if let item = try list.decode(LossyPendingItem.self).item { items.append(item) }
+        }
+        pending = items
+    }
+}
