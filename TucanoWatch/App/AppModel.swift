@@ -38,9 +38,14 @@ final class AppModel {
     #endif
 
     private init() {
-        let key = Keychain.read()
+        var key = Keychain.read()
+        var server = UserDefaults.standard.string(forKey: Self.serverKey) ?? Self.defaultServer
+        #if DEBUG
+        // -server <url> -key <key>: a test server for this launch only (didSet doesn't run in init: nothing is saved).
+        if let s = DebugLaunch.value("-server"), let k = DebugLaunch.value("-key") { server = s; key = k }
+        #endif
         deviceKey = key
-        serverURLString = UserDefaults.standard.string(forKey: Self.serverKey) ?? Self.defaultServer
+        serverURLString = server
         state = SharedStore.load()?.state
         connection = key == nil ? .unpaired : .loading
         screen = key == nil ? .connect : .home
@@ -79,6 +84,7 @@ final class AppModel {
         switch item {
         case .approval(let a): .approval(a.id)
         case .question(let q): .question(q.id)
+        case .skill(let k): .skill(k.id)
         }
     }
 
@@ -172,6 +178,7 @@ final class AppModel {
         switch screen {
         case .approval(let id) where approval(id) == nil: advance()
         case .question(let id) where question(id) == nil: advance()
+        case .skill(let id) where skill(id) == nil: advance()
         default: break
         }
     }
@@ -259,12 +266,18 @@ final class AppModel {
         switch error as? APIError {
         case .unpaired:
             unpair()
+        case .forbidden:
+            showNotice("Você não pode decidir isso.")
+            advance()
         case .decided(let by, let state):
             screen = .decided(DecidedInfo(by: by, state: state))
             Task { await refresh() }
         case .answered:
             screen = .decided(DecidedInfo(by: nil, state: "answered"))
             Task { await refresh() }
+        case .rejected(let text):
+            showNotice(text)
+            if let fallback { screen = fallback }
         case .gone:
             showNotice("Já resolvido")
             advance()

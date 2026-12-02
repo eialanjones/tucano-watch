@@ -4,6 +4,7 @@ enum ListenIntent: Hashable, Sendable {
     case command(agentId: String?)
     case decide(approvalId: String)
     case answer(questionId: String)
+    case skill(id: String)
 }
 
 struct RoutePlan: Hashable, Sendable {
@@ -17,6 +18,8 @@ struct VoiceConfirm: Hashable, Sendable {
         case approve(String)
         case refuse(String)
         case answer(id: String, text: String)
+        case approveSkill(String)
+        case refuseSkill(String)
     }
     let word: String
     let action: Action
@@ -30,6 +33,22 @@ struct DecidedInfo: Hashable, Sendable {
 struct DonePayload: Hashable, Sendable {
     let agentId: String?
     let body: String
+    /// The message to read in full. Nil when the push did not carry it.
+    let replyId: String?
+}
+
+/// A reply opened for reading or listening. `preview` is the short text the push carried.
+struct ReplyPayload: Hashable, Sendable {
+    let id: String
+    let agentId: String?
+    let preview: String
+}
+
+/// What the "learned" screen needs after a skill was approved.
+struct SkillDonePayload: Hashable, Sendable {
+    let agentId: String?
+    let title: String
+    let undo: SkillUndo?
 }
 
 enum Screen: Hashable {
@@ -44,9 +63,24 @@ enum Screen: Hashable {
     case question(String)
     case confirm(VoiceConfirm)
     case success(String)
+    case skill(String)
+    case skillBody(String)
+    case skillDone(SkillDonePayload)
+    case reply(ReplyPayload)
+    case readAloud(ReplyPayload)
     case done(DonePayload)
     case decided(DecidedInfo)
     case compose(draft: String, agentId: String?)
+}
+
+extension Screen {
+    /// Screens where a reading aloud may go on. Any other screen ends it.
+    var keepsReading: Bool {
+        switch self {
+        case .done, .reply, .readAloud: true
+        default: false
+        }
+    }
 }
 
 enum ConnectionStatus: Equatable {

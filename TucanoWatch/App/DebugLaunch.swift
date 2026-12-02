@@ -4,14 +4,18 @@ import Foundation
 /// Development-only launch arguments, so screens can be captured in the simulator (which has no touch input
 /// here) using the server's real state. Never compiled into release builds.
 ///   -noPushPrompt          skip the notification permission prompt
-///   -screen <name>         after the first refresh open: home, today, pace, queue, approval, question, compose
+///   -server <url> -key <k> use a test server for this launch only (nothing is saved)
+///   -screen <name>         after the first refresh open: home, today, pace, queue, approval, question, skill, compose,
+///                          done / reply / listen (with -replyId <id> [-agentId <id>] [-body <push text>])
 enum DebugLaunch {
     private static let args = ProcessInfo.processInfo.arguments
 
     static var skipsPushPrompt: Bool { args.contains("-noPushPrompt") }
 
-    static var screenName: String? {
-        guard let i = args.firstIndex(of: "-screen"), i + 1 < args.count else { return nil }
+    static var screenName: String? { value("-screen") }
+
+    static func value(_ flag: String) -> String? {
+        guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
         return args[i + 1]
     }
 }
@@ -24,7 +28,15 @@ extension AppModel {
         case "today": screen = .home; homePage = .today
         case "pace": screen = .home; homePage = .pace
         case "queue": screen = .queue
+        case "skill":
+            for item in pending { if case .skill(let k) = item { screen = .skill(k.id); return } }
         case "compose": screen = .compose(draft: "", agentId: nil)
+        case "done", "reply", "listen":
+            // -replyId <id> -agentId <id> -body <text>: a real reply from the server, opened as a push would.
+            guard let id = DebugLaunch.value("-replyId") else { return }
+            let agent = DebugLaunch.value("-agentId"), body = DebugLaunch.value("-body") ?? ""
+            let reply = ReplyPayload(id: id, agentId: agent, preview: body)
+            screen = name == "done" ? .done(DonePayload(agentId: agent, body: body, replyId: id)) : name == "reply" ? .reply(reply) : .readAloud(reply)
         case "approval":
             for item in pending { if case .approval(let a) = item { screen = .approval(a.id); return } }
         case "question":

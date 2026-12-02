@@ -36,6 +36,10 @@ struct QueueView: View {
                         Text("Alto risco")
                             .font(.system(size: 10, weight: .bold, design: .rounded))
                             .foregroundStyle(Color.tucanoRisk)
+                    } else if case .skill = item {
+                        Text("Skill")
+                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .foregroundStyle(tint)
                     }
                     Text(item.title)
                         .font(.system(size: 13, weight: .semibold, design: .rounded))

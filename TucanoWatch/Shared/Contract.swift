@@ -25,6 +25,23 @@ struct WatchAgent: Codable, Identifiable, Hashable, Sendable {
     let color: String // "#rrggbb"
     let avatar: AvatarDefinition?
     let working: Bool
+    /// The agent has its own voice on the server. An older server (or cached state) omits it: false.
+    let voice: Bool
+}
+
+extension WatchAgent {
+    private enum CodingKeys: String, CodingKey { case id, name, handle, color, avatar, working, voice }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        handle = try c.decode(String.self, forKey: .handle)
+        color = try c.decode(String.self, forKey: .color)
+        avatar = try c.decodeIfPresent(AvatarDefinition.self, forKey: .avatar)
+        working = try c.decode(Bool.self, forKey: .working)
+        voice = try c.decodeIfPresent(Bool.self, forKey: .voice) ?? false
+    }
 }
 
 enum ApprovalKind: String, Codable, Sendable {
@@ -60,18 +77,22 @@ struct PendingQuestion: Codable, Identifiable, Hashable, Sendable {
 enum PendingItem: Codable, Identifiable, Hashable, Sendable {
     case approval(PendingApproval)
     case question(PendingQuestion)
+    case skill(PendingSkill)
 
     var id: String {
         switch self {
         case .approval(let a): "a:" + a.id
         case .question(let q): "q:" + q.id
+        case .skill(let s): "s:" + s.id
         }
     }
 
-    var agentId: String {
+    /// Nil for a skill proposal that no agent made.
+    var agentId: String? {
         switch self {
         case .approval(let a): a.agentId
         case .question(let q): q.agentId
+        case .skill(let s): s.agentId
         }
     }
 
@@ -82,6 +103,7 @@ enum PendingItem: Codable, Identifiable, Hashable, Sendable {
         switch type {
         case "approval": self = .approval(try PendingApproval(from: decoder))
         case "question": self = .question(try PendingQuestion(from: decoder))
+        case "skill": self = .skill(try PendingSkill(from: decoder))
         default: throw DecodingError.dataCorruptedError(forKey: .type, in: try decoder.container(keyedBy: CodingKeys.self), debugDescription: "unknown type \(type)")
         }
     }
@@ -91,12 +113,30 @@ enum PendingItem: Codable, Identifiable, Hashable, Sendable {
         switch self {
         case .approval(let a): try c.encode("approval", forKey: .type); try a.encode(to: encoder)
         case .question(let q): try c.encode("question", forKey: .type); try q.encode(to: encoder)
+        case .skill(let s): try c.encode("skill", forKey: .type); try s.encode(to: encoder)
         }
     }
 }
 
 struct WatchState: Codable, Hashable, Sendable {
-    struct Me: Codable, Hashable, Sendable { let name: String }
+    struct Me: Codable, Hashable, Sendable {
+        let name: String
+        /// The server can read replies aloud (it has a voice key). An older server omits it: false.
+        let voice: Bool
+
+        init(name: String, voice: Bool) {
+            self.name = name
+            self.voice = voice
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            name = try c.decode(String.self, forKey: .name)
+            voice = try c.decodeIfPresent(Bool.self, forKey: .voice) ?? false
+        }
+
+        private enum CodingKeys: String, CodingKey { case name, voice }
+    }
     let me: Me
     let agents: [WatchAgent]
     let pending: [PendingItem] // newest first; risk on top
@@ -151,10 +191,12 @@ struct PairStart: Codable, Sendable {
 
 struct PairKey: Codable, Sendable { let key: String }
 
-// Push payload keys the server puts next to `aps` (categories: APPROVE, OPEN, ASK, DONE).
+// Push payload keys the server puts next to `aps` (categories: APPROVE, OPEN, ASK, DONE, SKILL).
 enum PushKey {
     static let approvalId = "approvalId"
     static let kind = "kind"
     static let messageId = "messageId"
     static let agentId = "agentId"
+    static let skillId = "skillId"
+    static let replyId = "replyId"
 }

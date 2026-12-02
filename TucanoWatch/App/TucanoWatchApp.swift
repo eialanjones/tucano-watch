@@ -4,14 +4,20 @@ import SwiftUI
 struct TucanoWatchApp: App {
     @WKApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model = AppModel.shared
+    @State private var settings = AppSettings.shared
+    @State private var speech = SpeechPlayer.shared
 
     var body: some Scene {
         WindowGroup {
-            RootView().environment(model)
+            RootView()
+                .environment(model)
+                .environment(settings)
+                .environment(speech)
         }
         WKNotificationScene(controller: NotificationController.self, category: "APPROVE")
         WKNotificationScene(controller: NotificationController.self, category: "OPEN")
         WKNotificationScene(controller: NotificationController.self, category: "ASK")
         WKNotificationScene(controller: NotificationController.self, category: "DONE")
+        WKNotificationScene(controller: NotificationController.self, category: "SKILL")
     }
 }

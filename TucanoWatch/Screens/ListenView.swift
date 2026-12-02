@@ -11,6 +11,7 @@ struct ListenView: View {
         case .command(let id): model.agent(id)
         case .decide(let id): model.agent(model.approval(id)?.agentId)
         case .answer(let id): model.agent(model.question(id)?.agentId)
+        case .skill(let id): model.agent(model.skill(id)?.agentId)
         }
     }
 

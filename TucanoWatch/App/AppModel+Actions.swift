@@ -47,6 +47,8 @@ extension AppModel {
 
     func startListening(_ intent: ListenIntent) {
         Haptics.click()
+        // Ends any reading now, so a late audio-session deactivate cannot race the recorder's .record session.
+        SpeechPlayer.shared.stop()
         screen = .listen(intent)
     }
 
@@ -55,6 +57,7 @@ extension AppModel {
         case .command: .home
         case .decide(let id): .approval(id)
         case .answer(let id): .question(id)
+        case .skill(let id): .skill(id)
         }
     }
 
@@ -116,6 +119,15 @@ extension AppModel {
             } else {
                 screen = .confirm(VoiceConfirm(word: text, action: .answer(id: id, text: text)))
             }
+        case .skill(let id):
+            guard skill(id) != nil else { advance(); return }
+            guard let verdict = YesNo.decision(text) else {
+                showNotice("Diga “aprova” ou “não”")
+                Haptics.failure()
+                screen = back
+                return
+            }
+            screen = .confirm(VoiceConfirm(word: verdict ? "Aprovar" : "Recusar", action: verdict ? .approveSkill(id) : .refuseSkill(id)))
         }
     }
 
@@ -124,6 +136,7 @@ extension AppModel {
         switch confirm.action {
         case .approve(let id), .refuse(let id): screen = .approval(id)
         case .answer(let id, _): screen = .question(id)
+        case .approveSkill(let id), .refuseSkill(let id): screen = .skill(id)
         }
     }
 
@@ -135,6 +148,10 @@ extension AppModel {
             if let a = approval(id) { await decide(a, approved: false) } else { advance() }
         case .answer(let id, let text):
             if let q = question(id) { await answer(q, text: text) } else { advance() }
+        case .approveSkill(let id):
+            if let k = skill(id) { await decideSkill(k, approve: true) } else { advance() }
+        case .refuseSkill(let id):
+            if let k = skill(id) { await decideSkill(k, approve: false) } else { advance() }
         }
     }
 

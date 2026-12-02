@@ -2,6 +2,8 @@ import Foundation
 
 enum APIError: Error, Sendable {
     case unpaired
+    /// 403: the device is paired, but this action is not allowed for it. The pairing stays.
+    case forbidden
     case decided(by: String?, state: String?)
     case answered
     case hold
@@ -13,6 +15,8 @@ enum APIError: Error, Sendable {
     case gone
     /// 429: too many attempts.
     case rateLimited
+    /// 400 on a skill decision: the server refused with a sentence meant for the person.
+    case rejected(String)
 }
 
 enum PairPoll: Sendable {
@@ -53,6 +57,39 @@ struct API: Sendable {
         try await call(request("POST", "/api/watch/say", json: body))
     }
 
+    func reply(id: String) async throws -> WatchReply {
+        try await call(request("GET", "/api/watch/replies/\(id)"))
+    }
+
+    func skill(id: String) async throws -> SkillBody {
+        try await call(request("GET", "/api/watch/skills/\(id)"))
+    }
+
+    func decideSkill(id: String, approve: Bool) async throws -> SkillDecideResponse {
+        let req = request("POST", "/api/watch/skills/\(id)", json: SkillDecideRequest(decision: approve ? "approved" : "refused"))
+        return try await call(req, userFacing400: true)
+    }
+
+    func undoSkill(id: String, versionId: Int?) async throws {
+        let _: OkResponse = try await call(request("POST", "/api/watch/skills/\(id)/undo", json: SkillUndoRequest(versionId: versionId)))
+    }
+
+    /// One spoken part of a reply, as MP3.
+    func speech(reply: String, part: Int, own: Bool) async throws -> Data {
+        let query = [
+            URLQueryItem(name: "reply", value: reply),
+            URLQueryItem(name: "part", value: String(part)),
+            URLQueryItem(name: "own", value: own ? "1" : "0"),
+        ]
+        return try await bytes(request("GET", "/api/watch/speech", query: query, accept: "audio/mpeg", timeout: 30))
+    }
+
+    /// A short sample of an agent's voice, as MP3.
+    func sample(agentId: String) async throws -> Data {
+        let query = [URLQueryItem(name: "agentId", value: agentId)]
+        return try await bytes(request("GET", "/api/watch/speech/sample", query: query, accept: "audio/mpeg", timeout: 30))
+    }
+
     func registerPush(_ body: PushRequest) async throws {
         let _: OkResponse = try await call(request("POST", "/api/watch/push", json: body))
     }
@@ -83,6 +120,7 @@ struct API: Sendable {
         query: [URLQueryItem] = [],
         body: Data? = nil,
         contentType: String? = nil,
+        accept: String = "application/json",
         timeout: TimeInterval = 15
     ) -> URLRequest {
         var comps = URLComponents(url: baseURL.appending(path: path), resolvingAgainstBaseURL: false) ?? URLComponents()
@@ -90,7 +128,7 @@ struct API: Sendable {
         var req = URLRequest(url: comps.url ?? baseURL, timeoutInterval: timeout)
         req.httpMethod = method
         req.httpShouldHandleCookies = false
-        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        req.setValue(accept, forHTTPHeaderField: "Accept")
         if let key { req.setValue("tucano=\(key)", forHTTPHeaderField: "Cookie") }
         if let body {
             req.httpBody = body
@@ -114,28 +152,51 @@ struct API: Sendable {
         }
     }
 
-    private func call<T: Decodable>(_ req: URLRequest) async throws -> T {
+    private func call<T: Decodable>(_ req: URLRequest, userFacing400: Bool = false) async throws -> T {
         let (data, status) = try await raw(req)
-        switch status {
-        case 200..<300:
+        if (200..<300).contains(status) {
             guard let value = try? JSONDecoder().decode(T.self, from: data) else { throw APIError.badResponse }
             return value
-        case 401, 403:
-            throw APIError.unpaired
+        }
+        throw failure(status, data, userFacing400: userFacing400)
+    }
+
+    /// A binary body (audio). Failures map the same way as JSON calls.
+    private func bytes(_ req: URLRequest) async throws -> Data {
+        let (data, status) = try await raw(req)
+        guard (200..<300).contains(status) else { throw failure(status, data) }
+        guard !data.isEmpty else { throw APIError.badResponse }
+        return data
+    }
+
+    /// `userFacing400` is true only where a 400 body is a sentence for the person (the skill decision).
+    private func failure(_ status: Int, _ data: Data, userFacing400: Bool = false) -> APIError {
+        switch status {
+        case 400:
+            guard userFacing400 else { return .server(400) }
+            let text = ((try? JSONDecoder().decode(APIErrorBody.self, from: data))?.error ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let generic: Set<String> = ["bad request", "not a wav", "failed"]
+            if text.isEmpty || generic.contains(text.lowercased()) { return .server(400) }
+            return .rejected(text)
+        case 401:
+            return .unpaired
+        case 403:
+            return .forbidden
         case 404:
             let body = try? JSONDecoder().decode(APIErrorBody.self, from: data)
-            throw body?.error == "gone" ? APIError.gone : APIError.server(404)
+            return body?.error == "gone" ? .gone : .server(404)
         case 429:
-            throw APIError.rateLimited
+            return .rateLimited
         case 409:
             let body = try? JSONDecoder().decode(APIErrorBody.self, from: data)
-            if body?.error == "answered" { throw APIError.answered }
-            throw APIError.decided(by: body?.by, state: body?.state)
+            if body?.error == "answered" { return .answered }
+            return .decided(by: body?.by, state: body?.state)
         case 422:
             let body = try? JSONDecoder().decode(APIErrorBody.self, from: data)
-            throw body?.error == "hold" ? APIError.hold : APIError.onlyInApp
+            return body?.error == "hold" ? .hold : .onlyInApp
         default:
-            throw APIError.server(status)
+            return .server(status)
         }
     }
 }

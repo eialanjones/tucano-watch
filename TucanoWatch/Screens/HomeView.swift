@@ -5,6 +5,7 @@ struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var dim
+    @State private var settingsOpen = false
 
     private let orbSize: CGFloat = 104
 
@@ -42,6 +43,7 @@ struct HomeView: View {
             }
             .padding(.horizontal, 4)
         }
+        .sheet(isPresented: $settingsOpen) { SettingsView() }
     }
 
     @ViewBuilder private var pill: some View {
@@ -103,7 +105,7 @@ struct HomeView: View {
                 .onTapGesture {
                     if model.connection == .offline { Task { await model.retryConnection() } }
                 }
-            Color.clear.frame(width: 40, height: 40)
+            IconButton(symbol: "gearshape", label: "Ajustes") { settingsOpen = true }
         }
     }
 

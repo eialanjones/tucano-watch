@@ -47,7 +47,7 @@ struct ConnectView: View {
         }
         .sheet(isPresented: $editingServer) {
             VStack(spacing: 8) {
-                Text("Endereço do servidor")
+                Text("Endereço do Tucano")
                     .font(.system(size: 12, weight: .bold, design: .rounded))
                 TextField("agents.mentorfy.io", text: $bindable.serverURLString)
                     .textInputAutocapitalization(.never)

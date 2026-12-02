@@ -10,12 +10,23 @@ struct ConfirmView: View {
         switch confirm.action {
         case .approve(let id), .refuse(let id): model.agent(model.approval(id)?.agentId)
         case .answer(let id, _): model.agent(model.question(id)?.agentId)
+        case .approveSkill(let id), .refuseSkill(let id): model.agent(model.skill(id)?.agentId)
         }
     }
 
     private var isRefusal: Bool {
-        if case .refuse = confirm.action { return true }
-        return false
+        switch confirm.action {
+        case .refuse, .refuseSkill: true
+        default: false
+        }
+    }
+
+    /// What the top line says: "Entendi", or the skill being decided.
+    private var heading: String {
+        switch confirm.action {
+        case .approveSkill(let id), .refuseSkill(let id): model.skill(id)?.title ?? "Skill nova"
+        default: "Entendi"
+        }
     }
 
     var body: some View {
@@ -23,9 +34,11 @@ struct ConfirmView: View {
         ZStack {
             TintedBackground(tint: tint, tint2: .aurora2(agent))
             VStack(spacing: 8) {
-                Text("Entendi")
+                Text(heading)
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 ZStack {
                     CountdownRing(tint: tint, lineWidth: 4)
                     Text(confirm.word)
@@ -36,7 +49,7 @@ struct ConfirmView: View {
                         .padding(14)
                 }
                 .frame(width: 112, height: 112)
-                Text("Toque pra cancelar")
+                Text("Toque para cancelar")
                     .font(.system(size: 11, design: .rounded))
                     .foregroundStyle(.secondary)
             }

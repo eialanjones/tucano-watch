@@ -5,6 +5,7 @@ extension PendingItem {
         switch self {
         case .approval(let a): a.title
         case .question(let q): q.question
+        case .skill(let s): s.title
         }
     }
 
@@ -24,8 +25,8 @@ extension WatchState {
     var waitingAgents: [WatchAgent] {
         var seen = Set<String>()
         return sortedPending.compactMap { item in
-            guard seen.insert(item.agentId).inserted else { return nil }
-            return agent(item.agentId)
+            guard let id = item.agentId, seen.insert(id).inserted else { return nil }
+            return agent(id)
         }
     }
 

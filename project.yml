@@ -19,6 +19,14 @@ targets:
     platform: watchOS
     sources:
       - path: TucanoWatch
+    info:
+      path: TucanoWatch/Info.plist
+      properties:
+        # Keeps a reading aloud going with the wrist down.
+        WKBackgroundModes:
+          - audio
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
     entitlements:
       path: TucanoWatch/TucanoWatch.entitlements
       properties:

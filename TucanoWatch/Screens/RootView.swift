@@ -3,6 +3,7 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var phase
+    @Environment(SpeechPlayer.self) private var speech
 
     var body: some View {
         ZStack {
@@ -17,6 +18,10 @@ struct RootView: View {
         }
         .animation(.smooth(duration: 0.25), value: model.screen)
         .animation(.smooth, value: model.notice)
+        .onChange(of: model.screen) { _, new in
+            // A reading aloud only goes on over the screens about that reply.
+            if !new.keepsReading { speech.stop() }
+        }
         .onChange(of: phase, initial: true) { _, new in
             if new == .active {
                 if model.deviceKey != nil { model.startPolling() }
@@ -43,9 +48,22 @@ struct RootView: View {
             if let q = model.question(id) { closable(QuestionView(question: q)) } else { Color.clear.onAppear { model.advance() } }
         case .confirm(let confirm): ConfirmView(confirm: confirm)
         case .success(let text): SuccessView(text: text)
+        case .skill(let id): skillScreen(id)
+        case .skillBody(let id): SkillBodyView(skillId: id)
+        case .skillDone(let payload): SkillDoneView(payload: payload)
+        case .reply(let payload): ReplyView(payload: payload)
+        case .readAloud(let payload): ReadAloudView(payload: payload)
         case .done(let payload): DoneView(payload: payload)
         case .decided(let info): DecidedView(info: info)
         case .compose(let draft, let agentId): ComposeView(draft: draft, agentId: agentId)
+        }
+    }
+
+    @ViewBuilder private func skillScreen(_ id: String) -> some View {
+        if let skill = model.skill(id) {
+            closable(SkillView(skill: skill))
+        } else {
+            Color.clear.onAppear { model.advance() }
         }
     }
 

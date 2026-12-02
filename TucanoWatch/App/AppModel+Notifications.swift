@@ -10,6 +10,8 @@ struct PushInfo: Sendable {
     var kind: String?
     var messageId: String?
     var agentId: String?
+    var skillId: String?
+    var replyId: String?
     var actionId: String?
     var text: String?
 
@@ -22,6 +24,8 @@ struct PushInfo: Sendable {
         kind = info[PushKey.kind] as? String
         messageId = info[PushKey.messageId] as? String
         agentId = info[PushKey.agentId] as? String
+        skillId = info[PushKey.skillId] as? String
+        replyId = info[PushKey.replyId] as? String
         self.actionId = actionId
         self.text = text
     }
@@ -33,7 +37,7 @@ extension AppModel {
         if info.category == "DONE" {
             Haptics.notification()
             if screen == .home {
-                screen = .done(DonePayload(agentId: info.agentId, body: info.body))
+                screen = .done(DonePayload(agentId: info.agentId, body: info.body, replyId: info.replyId))
             } else {
                 let name = agent(info.agentId)?.name ?? "O agente"
                 showNotice("\(name) terminou")
@@ -76,11 +80,26 @@ extension AppModel {
                 Haptics.failure()
             }
             await refresh()
+        case "skill-approve":
+            await refresh()
+            guard let id = info.skillId, skill(id) != nil else { showNotice("Já resolvido"); return }
+            // Nothing is approved from the banner itself: the 3 s window opens first.
+            screen = .confirm(VoiceConfirm(word: "Aprovar", action: .approveSkill(id)))
+        case "read-all", "listen":
+            await refresh()
+            guard let id = info.replyId else {
+                screen = .done(DonePayload(agentId: info.agentId, body: info.body, replyId: nil))
+                return
+            }
+            let payload = ReplyPayload(id: id, agentId: info.agentId, preview: info.body)
+            screen = info.actionId == "listen" ? .readAloud(payload) : .reply(payload)
         default:
             await refresh()
             switch info.category {
+            case "SKILL":
+                if let id = info.skillId, skill(id) != nil { screen = .skill(id) }
             case "DONE":
-                screen = .done(DonePayload(agentId: info.agentId, body: info.body))
+                screen = .done(DonePayload(agentId: info.agentId, body: info.body, replyId: info.replyId))
             case "ASK":
                 if let id = info.messageId, question(id) != nil { screen = .question(id) }
             default:

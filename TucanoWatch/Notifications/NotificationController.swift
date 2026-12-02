@@ -29,7 +29,7 @@ struct NotificationView: View {
     }
 }
 
-/// One controller serves APPROVE, OPEN, ASK and DONE; the system adds the category buttons.
+/// One controller serves APPROVE, OPEN, ASK, DONE and SKILL; the system adds the category buttons.
 final class NotificationController: WKUserNotificationHostingController<NotificationView> {
     private var content = NotificationContent()
 
@@ -42,6 +42,10 @@ final class NotificationController: WKUserNotificationHostingController<Notifica
         var agentId = info[PushKey.agentId] as? String
         if agentId == nil, let id = info[PushKey.approvalId] as? String ?? info[PushKey.messageId] as? String {
             agentId = state?.pending.first { $0.id == "a:" + id || $0.id == "q:" + id }?.agentId
+        }
+        // A skill: the agent comes from the saved queue; without it the push text alone is shown.
+        if agentId == nil, let id = info[PushKey.skillId] as? String {
+            agentId = state?.pending.first { $0.id == "s:" + id }?.agentId
         }
         content = NotificationContent(title: c.title, body: c.body, agent: state?.agent(agentId))
     }
