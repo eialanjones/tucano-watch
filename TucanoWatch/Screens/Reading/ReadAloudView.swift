@@ -165,14 +165,17 @@ struct ReadAloudView: View {
                 .multilineTextAlignment(.center)
                 .lineLimit(4)
                 .frame(maxWidth: .infinity, minHeight: 72)
-                .animation(.easeOut(duration: 0.2), value: lit)
+                .animation(.easeOut(duration: 0.2), value: lit / (settings.bigText ? 8 : 13))
         }
     }
 
     private func window(_ words: [String], lit: Int) -> AttributedString {
         guard !words.isEmpty else { return AttributedString("…") }
-        let from = max(0, lit - 3)
-        let to = min(words.count, from + (settings.bigText ? 8 : 13))
+        // A fixed page of words: only the color moves while it is said, and the page turns when it is done.
+        // (A window that slid with each word shifted the whole text every time and could not be read.)
+        let size = settings.bigText ? 8 : 13
+        let from = (lit / size) * size
+        let to = min(words.count, from + size)
         var out = AttributedString(from > 0 ? "… " : "")
         for i in from..<to {
             var word = AttributedString(words[i] + " ")

@@ -48,6 +48,9 @@ struct BackButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Voltar")
+        // Up in the corner, level with the clock, not below the top safe area in the middle of the screen.
+        .padding(.top, 4)
+        .ignoresSafeArea(edges: .top)
     }
 }
 
