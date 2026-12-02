@@ -40,7 +40,7 @@ struct RootView: View {
         case .sent(let agentId): SentView(agentId: agentId)
         case .approval(let id): approvalScreen(id)
         case .question(let id):
-            if let q = model.question(id) { QuestionView(question: q) } else { Color.clear.onAppear { model.advance() } }
+            if let q = model.question(id) { closable(QuestionView(question: q)) } else { Color.clear.onAppear { model.advance() } }
         case .confirm(let confirm): ConfirmView(confirm: confirm)
         case .success(let text): SuccessView(text: text)
         case .done(let payload): DoneView(payload: payload)
@@ -52,12 +52,30 @@ struct RootView: View {
     @ViewBuilder private func approvalScreen(_ id: String) -> some View {
         if let a = model.approval(id) {
             switch a.kind {
-            case .normal: DecisionView(approval: a)
-            case .risk: RiskView(approval: a)
-            case .paste, .account: BlockedApprovalView(approval: a)
+            case .normal: closable(DecisionView(approval: a))
+            case .risk: closable(RiskView(approval: a))
+            case .paste, .account: closable(BlockedApprovalView(approval: a))
             }
         } else {
             Color.clear.onAppear { model.advance() }
+        }
+    }
+
+    /// Pending-item screens get a close button next to the clock: the item stays waiting and the person goes home.
+    private func closable<Content: View>(_ content: Content) -> some View {
+        NavigationStack {
+            content
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button {
+                            Haptics.click()
+                            model.screen = .home
+                        } label: {
+                            Image(systemName: "xmark")
+                        }
+                        .accessibilityLabel("Fechar e decidir depois")
+                    }
+                }
         }
     }
 }

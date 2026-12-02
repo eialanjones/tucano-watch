@@ -22,7 +22,7 @@ struct QuestionView: View {
                                 .foregroundStyle(tint)
                             Text(question.question)
                                 .font(.system(size: 15, weight: .bold, design: .rounded))
-                                .lineLimit(4)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: 0)
                     }
