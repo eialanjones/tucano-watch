@@ -13,6 +13,11 @@ final class AppModel {
     private(set) var connection: ConnectionStatus
     private(set) var notice: String?
     var busy = false
+    // Consumption pages (swipe up from Home). Loaded only while one of them is visible; see AppModel+Usage.
+    var usage: WatchUsage?
+    var usageError = false
+    var usageLoading = false
+    var homePage: HomePage = .start
     let pairing = Pairing()
 
     var serverURLString: String {
@@ -208,6 +213,7 @@ final class AppModel {
         Keychain.delete()
         deviceKey = nil
         state = nil
+        usage = nil
         SharedStore.clear()
         WidgetCenter.shared.reloadAllTimelines()
         connection = .unpaired

@@ -32,6 +32,11 @@ struct API: Sendable {
         try await call(request("GET", "/api/watch/state"))
     }
 
+    func usage() async throws -> WatchUsage {
+        let tz = TimeZone.current.secondsFromGMT() / 60
+        return try await call(request("GET", "/api/watch/usage", query: [URLQueryItem(name: "tz", value: String(tz))]))
+    }
+
     func decide(id: String, _ body: DecideRequest) async throws {
         let _: OkResponse = try await call(request("POST", "/api/watch/approvals/\(id)", json: body))
     }

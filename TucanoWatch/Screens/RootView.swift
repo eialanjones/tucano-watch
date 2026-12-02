@@ -31,7 +31,7 @@ struct RootView: View {
 
     @ViewBuilder private var content: some View {
         switch model.screen {
-        case .home: HomeView()
+        case .home: HomeDeck()
         case .connect: ConnectView()
         case .offline: OfflineView()
         case .queue: QueueView()

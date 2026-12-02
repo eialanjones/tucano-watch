@@ -33,6 +33,11 @@ struct HomeView: View {
                     .font(.system(size: 13, weight: .bold, design: .rounded))
                     .padding(.top, 6)
                 Spacer(minLength: 0)
+                // Hidden on small watches when the "esperando você" pill is up, so the footer never gets pushed off.
+                if !(compact && !model.pending.isEmpty) {
+                    usageHint
+                        .allowsHitTesting(false)
+                }
                 footer
             }
             .padding(.horizontal, 4)
@@ -100,6 +105,32 @@ struct HomeView: View {
                 }
             Color.clear.frame(width: 40, height: 40)
         }
+    }
+
+    /// A small cue that more lives above: an up chevron over a sliver in the agents' colors.
+    private var usageHint: some View {
+        let colors: [Color] = {
+            if let agents = model.usage?.day.agents, !agents.isEmpty { return agents.prefix(5).map { Color(hex: $0.color) } }
+            let working = (model.state?.workingAgents ?? []).prefix(5).map(\.tint)
+            return working.isEmpty ? [.tucanoOrange] : Array(working)
+        }()
+        return HStack(spacing: 4) {
+            Image(systemName: "chevron.up")
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(.secondary)
+            if !compact {
+                Text("Consumo")
+                    .font(.system(size: 9, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.secondary)
+            }
+            HStack(spacing: 0) {
+                ForEach(Array(colors.enumerated()), id: \.offset) { Rectangle().fill($0.element) }
+            }
+            .frame(width: 40, height: 3)
+            .clipShape(Capsule())
+        }
+        .frame(height: 14)
+        .accessibilityLabel("Deslize para cima para ver o consumo")
     }
 
     private var footerText: String {
