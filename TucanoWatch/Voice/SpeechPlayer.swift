@@ -63,7 +63,8 @@ final class SpeechPlayer {
     @ObservationIgnored private var pausedByInterruption = false
     @ObservationIgnored private let bridge = FinishBridge()
 
-    private static let headphonePorts: Set<AVAudioSession.Port> = [.bluetoothA2DP, .bluetoothLE, .bluetoothHFP, .headphones]
+    /// The watch's own outputs. Anything else (AirPods, any Bluetooth or wired headphones) counts as headphones.
+    private static let builtInPorts: Set<AVAudioSession.Port> = [.builtInSpeaker, .builtInReceiver]
 
     private init() {
         bridge.onFinish = { [weak self] id in
@@ -91,7 +92,7 @@ final class SpeechPlayer {
     /// Reads the current audio route. Headphones are Bluetooth ones or wired ones.
     func refreshRoute() {
         let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
-        let match = outputs.first { Self.headphonePorts.contains($0.portType) }
+        let match = outputs.first { !Self.builtInPorts.contains($0.portType) }
         hasHeadphones = match != nil
         routeName = match?.portName
     }
@@ -128,8 +129,9 @@ final class SpeechPlayer {
         config = Config(api: api, speed: speed, own: own)
         phase = .loading
         if hasHeadphones { prefetch(0) }
+        let routed: Bool
         do {
-            try await activate()
+            routed = try await activate()
         } catch {
             guard gen == generation else { return }
             phase = .failed(.other)
@@ -141,11 +143,15 @@ final class SpeechPlayer {
             return
         }
         refreshRoute()
-        guard hasHeadphones else {
+        // watchOS only activates long-form audio on a Bluetooth route (never the watch speaker), so its answer is
+        // the one to trust: right after activation the route list can still read as empty.
+        guard routed || hasHeadphones else {
             deactivate()
             phase = .failed(.noHeadphones)
             return
         }
+        hasHeadphones = true
+        prefetch(0)
         installRemote()
         playPart(0)
     }
@@ -172,8 +178,7 @@ final class SpeechPlayer {
     /// gone, it starts again through `start`, the same entry point as the first play, so the headphone check runs.
     func retryCurrent() {
         guard let reply, let config else { return }
-        refreshRoute()
-        if !sessionActive || !hasHeadphones {
+        if !sessionActive {
             start(reply, agentId: agentId, api: config.api, speed: config.speed, own: config.own, auto: false)
             return
         }
@@ -187,9 +192,7 @@ final class SpeechPlayer {
     }
 
     func resume() {
-        guard phase == .paused, let player else { return }
-        refreshRoute()
-        guard hasHeadphones else { return }
+        guard phase == .paused, let player, sessionActive else { return }
         player.play()
         phase = .playing
     }
@@ -337,11 +340,14 @@ final class SpeechPlayer {
 
     // MARK: Audio session
 
-    private func activate() async throws {
+    /// True when the system activated the session on a route it can play long-form audio to (headphones).
+    @discardableResult
+    private func activate() async throws -> Bool {
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playback, mode: .spokenAudio, policy: .longFormAudio, options: [])
-        _ = try await session.activate(options: [])
+        let activated = try await session.activate(options: [])
         sessionActive = true
+        return activated
     }
 
     private func deactivate() {
