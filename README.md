@@ -3,14 +3,18 @@
 App de relógio do [Tucano](https://github.com/eduwxyz/tucano): fale com os seus agentes pelo pulso, aprove o que eles pedem e veja quanto o time está consumindo. A voz vem primeiro; o teclado é a segunda opção.
 
 <p>
-  <img src="docs/images/home.png" width="200" alt="Início: orbe para falar, 2 itens esperando e quem está trabalhando">
-  <img src="docs/images/approval.png" width="200" alt="Aprovação: o agente espera um sim ou não">
-  <img src="docs/images/today.png" width="200" alt="Hoje: tokens do dia por agente">
+  <img src="docs/images/home.png" width="200" alt="Início: o Tuca no galho, para tocar e falar">
+  <img src="docs/images/today.png" width="200" alt="Hoje: tokens do dia e o gasto na API, por agente">
   <img src="docs/images/pace.png" width="200" alt="Ritmo: folga das assinaturas até zerar">
+  <img src="docs/images/replies.png" width="200" alt="Respostas: o que os agentes mandaram">
+</p>
+<p>
+  <img src="docs/images/reply.png" width="200" alt="Ler uma resposta: a mata escurece para o texto ficar fácil de ler">
+  <img src="docs/images/approval.png" width="200" alt="Aprovação de risco: tempestade na mata e segurar para confirmar">
   <img src="docs/images/compose.png" width="200" alt="Escrever: dite ou digite e escolha o agente">
 </p>
 
-> As telas acima são do simulador, com dados reais de um servidor em uso. Uma linha interna da tela de aprovação foi desfocada.
+> As telas acima vêm da prévia do visual novo (a mata), feita com o mesmo desenho do app. Cada tela é um lugar da mesma mata, na hora do relógio. Uma linha interna da lista de Respostas foi desfocada.
 
 ## O que o relógio faz
 
