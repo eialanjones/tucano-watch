@@ -13,7 +13,7 @@ struct RouteView: View {
 
     var body: some View {
         ZStack {
-            TintedBackground(tint: tint, tint2: .aurora2(agent))
+            TintedBackground(tint: tint)
             ScrollView {
                 VStack(spacing: 6) {
                     ZStack {
@@ -63,7 +63,7 @@ struct SentView: View {
     var body: some View {
         let tint = agent?.tint ?? .tucanoOrange
         ZStack {
-            TintedBackground(tint: tint, tint2: .aurora2(agent))
+            TintedBackground(tint: tint)
             VStack(spacing: 6) {
                 AvatarView(definition: agent?.avatar, color: tint, state: .working, size: 70)
                 Text("\(agent?.name ?? "O agente") pegou")

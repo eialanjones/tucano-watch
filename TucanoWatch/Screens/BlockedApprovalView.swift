@@ -11,7 +11,7 @@ struct BlockedApprovalView: View {
         let isKey = approval.kind == .paste
         let tint = agent?.tint ?? .tucanoOrange
         ZStack {
-            TintedBackground(tint: tint, tint2: .aurora2(agent))
+            TintedBackground(tint: tint)
             ScrollView {
                 VStack(spacing: 6) {
                     AvatarView(definition: agent?.avatar, color: tint, state: .waiting, size: 50)

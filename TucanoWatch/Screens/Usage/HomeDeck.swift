@@ -10,7 +10,20 @@ struct HomeDeck: View {
     /// The page of the vertical deck to come back to when leaving Respostas (only .start, .today or .pace).
     @State private var lastVertical: HomePage = .start
 
-    var body: some View {
+    /// Where the camera looks in the shared forest for the page on screen.
+    private var scene: ForestScene {
+        var scene = ForestScene(offline: model.connection == .offline, rustle: model.homeRustle)
+        switch model.homePage {
+        case .start: break
+        case .today: scene.lift = 1
+        case .pace: scene.lift = 2
+        case .replies: scene.pan = 1
+        }
+        return scene
+    }
+
+    /// Transparent pages: the one forest behind them is what the person sees.
+    private var pages: some View {
         TabView(selection: side) {
             TabView(selection: vertical) {
                 HomeView().tag(HomePage.start)
@@ -18,10 +31,18 @@ struct HomeDeck: View {
                 PaceView().tag(HomePage.pace)
             }
             .tabViewStyle(.verticalPage)
+            .containerBackground(.clear, for: .tabView)
             .tag(HomeSide.main)
             RepliesView().tag(HomeSide.replies)
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
+    }
+
+    var body: some View {
+        ZStack {
+            ForestBackground(scene: scene)
+            pages
+        }
         .onChange(of: model.homePage) { _, page in
             if page != .replies { lastVertical = page }
             switch page {

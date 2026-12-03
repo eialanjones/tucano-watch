@@ -5,7 +5,7 @@ struct QueueView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            TintedBackground(tint: .tucanoOrange, tint2: .auroraFallback)
+            ForestBackground(scene: ForestScene())
             ScrollView {
                 VStack(spacing: 6) {
                     Text("\(model.pending.count) esperando você")

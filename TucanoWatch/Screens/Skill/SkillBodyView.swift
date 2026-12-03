@@ -15,7 +15,7 @@ struct SkillBodyView: View {
     var body: some View {
         let tint = agent?.tint ?? .tucanoOrange
         ZStack(alignment: .topLeading) {
-            TintedBackground(tint: tint, tint2: .aurora2(agent))
+            TintedBackground(tint: tint, reading: true)
             if let blocks {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 8) {
@@ -79,7 +79,7 @@ struct SkillDoneView: View {
     var body: some View {
         let tint = agent?.tint ?? .tucanoGreen
         ZStack {
-            TintedBackground(tint: tint, tint2: .aurora2(agent))
+            TintedBackground(tint: tint, reading: true)
             VStack(spacing: 5) {
                 Spacer(minLength: 0)
                 AvatarView(definition: agent?.avatar, color: tint, state: .done, mood: .happy, size: 64)

@@ -16,7 +16,7 @@ struct ConnectView: View {
     var body: some View {
         @Bindable var bindable = model
         ZStack {
-            TintedBackground(tint: .tucanoOrange, tint2: .auroraFallback)
+            ForestBackground(scene: ForestScene())
             ScrollView {
                 VStack(spacing: 6) {
                     Text("Conectar ao Tucano")

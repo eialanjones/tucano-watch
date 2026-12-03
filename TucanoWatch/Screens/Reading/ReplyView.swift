@@ -19,7 +19,7 @@ struct ReplyView: View {
     var body: some View {
         let tint = agent?.tint ?? .tucanoOrange
         ZStack(alignment: .topLeading) {
-            TintedBackground(tint: tint, tint2: .aurora2(agent))
+            TintedBackground(tint: tint, reading: true)
             switch loader.state {
             case .ready(let reply): reading(reply, tint: tint)
             case .loading: loading(tint: tint)

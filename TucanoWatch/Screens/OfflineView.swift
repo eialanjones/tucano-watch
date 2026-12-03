@@ -5,7 +5,7 @@ struct OfflineView: View {
 
     var body: some View {
         ZStack {
-            TintedBackground(tint: .gray, tint2: Color(red: 0.1, green: 0.1, blue: 0.14))
+            ForestBackground(scene: ForestScene(offline: true))
             VStack(spacing: 8) {
                 Image(systemName: "wifi.slash")
                     .font(.system(size: 34))

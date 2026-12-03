@@ -25,6 +25,8 @@ final class AppModel {
     var usageLoading = false
     var homePage: HomePage = .start
     var lastDelivery: Delivery?
+    /// When the Home forest should rustle: set by Home's delivery celebration.
+    var homeRustle: Date?
     let pairing = Pairing()
     // Replies inbox, its toast and what the toast last saw (see AppModel+Replies).
     let replies = RepliesStore()

@@ -6,19 +6,19 @@ struct DonutSlice: Identifiable {
     let fraction: Double
 }
 
-/// A ring split into colored slices with small gaps and round caps. `progress` 0...1 draws it in clockwise.
+/// A ring of flat cut-paper slices (butt caps, a small gap between them). `progress` 0...1 draws it in clockwise.
 struct DonutRing: View {
     let slices: [DonutSlice]
     var lineWidth: CGFloat = 12
     var progress: CGFloat = 1
 
+    /// Half of the gap between two slices, as a fraction of a turn (1.6 degrees).
+    private let halfGap = 1.6 / 360.0
+
     var body: some View {
         GeometryReader { proxy in
             let side = min(proxy.size.width, proxy.size.height)
-            let radius = (side - lineWidth) / 2
-            let circumference = max(1, 2 * .pi * radius)
-            // Round caps stick out by half the line width; leave that plus a hair of air between slices.
-            let inset = slices.count > 1 ? (lineWidth / 2 + 1.5) / circumference : 0
+            let inset = slices.count > 1 ? halfGap : 0
             ZStack {
                 Circle().stroke(Color.white.opacity(0.1), lineWidth: lineWidth)
                 ForEach(slices) { slice in
@@ -27,7 +27,7 @@ struct DonutRing: View {
                     if to > from {
                         Circle()
                             .trim(from: from, to: to)
-                            .stroke(slice.color, style: StrokeStyle(lineWidth: lineWidth, lineCap: slices.count > 1 ? .round : .butt))
+                            .stroke(slice.color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt))
                     }
                 }
             }
@@ -49,7 +49,7 @@ struct DonutRing: View {
     }
 }
 
-/// A 240-degree arc: grey track, orange fill for what was used, green band up to the pace, white tick at the pace.
+/// A flat 240-degree arc: grey track, orange for what was used, green up to the pace, a cream leaf at the pace.
 /// `drawn` 0...1 grows it from empty.
 struct ArcGauge: View {
     let used: Double
@@ -63,47 +63,56 @@ struct ArcGauge: View {
         let u = min(max(used, 0), 1) * drawn
         let p = min(max(pace, 0), 1) * drawn
         ZStack {
-            arc(from: 0, to: span).stroke(Color.white.opacity(0.1), style: .init(lineWidth: lineWidth, lineCap: .round))
+            arc(from: 0, to: span).stroke(Color.white.opacity(0.12), style: .init(lineWidth: lineWidth, lineCap: .butt))
             if p > u {
                 arc(from: span * u, to: span * p)
-                    .stroke(Color.tucanoGreen.opacity(0.85), style: .init(lineWidth: lineWidth, lineCap: .butt))
-                    .shadow(color: Color.tucanoGreen.opacity(0.7), radius: 5)
+                    .stroke(Color.tucanoGreen, style: .init(lineWidth: lineWidth, lineCap: .butt))
             }
             if u > 0 {
                 arc(from: 0, to: max(span * u, 0.004))
-                    .stroke(
-                        LinearGradient(colors: [Color(hex: "#ffc58f"), .tucanoOrange], startPoint: .leading, endPoint: .trailing),
-                        style: .init(lineWidth: lineWidth, lineCap: .round)
-                    )
-                    .shadow(color: Color.tucanoOrange.opacity(0.6), radius: 5)
+                    .stroke(Color(hex: "#ff8c22"), style: .init(lineWidth: lineWidth, lineCap: .butt))
             }
             GeometryReader { proxy in
                 let side = min(proxy.size.width, proxy.size.height)
-                let r = side / 2
                 let angle = Angle.degrees(150 + 240 * min(max(pace, 0), 1)).radians
-                Path { path in
-                    path.move(to: point(side, r - lineWidth * 0.85, angle))
-                    path.addLine(to: point(side, r + lineWidth * 0.85, angle))
-                }
-                .stroke(Color.white, style: .init(lineWidth: 2.5, lineCap: .round))
-                .shadow(color: .white.opacity(0.7), radius: 3)
+                leaf(side: side, angle: angle)
+                    .fill(Color(hex: "#f1ece2"))
+                leaf(side: side, angle: angle)
+                    .stroke(Color.black.opacity(0.45), lineWidth: 0.8)
             }
             .opacity(drawn)
         }
         .padding(lineWidth / 2)
     }
 
-    private func arc(from: Double, to: Double) -> some Shape {
-        RotatedTrim(from: from, to: to)
+    /// A leaf about 14 pt long and 8 pt wide, pointing outward, centred on the arc at `angle`.
+    private func leaf(side: CGFloat, angle: Double) -> Path {
+        let r = side / 2
+        let half: CGFloat = 7
+        let bulge: CGFloat = 8
+        let radial = CGVector(dx: cos(angle), dy: sin(angle))
+        let tangent = CGVector(dx: -sin(angle), dy: cos(angle))
+        func pt(_ along: CGFloat, _ across: CGFloat) -> CGPoint {
+            CGPoint(
+                x: side / 2 + (r + along) * radial.dx + across * tangent.dx,
+                y: side / 2 + (r + along) * radial.dy + across * tangent.dy
+            )
+        }
+        var path = Path()
+        path.move(to: pt(-half, 0))
+        path.addQuadCurve(to: pt(half, 0), control: pt(0, bulge))
+        path.addQuadCurve(to: pt(-half, 0), control: pt(0, -bulge))
+        path.closeSubpath()
+        return path
     }
 
-    private func point(_ side: CGFloat, _ radius: CGFloat, _ angle: Double) -> CGPoint {
-        CGPoint(x: side / 2 + radius * cos(angle), y: side / 2 + radius * sin(angle))
+    private func arc(from: Double, to: Double) -> some Shape {
+        RotatedTrim(from: from, to: to)
     }
 }
 
 /// A circle outline trimmed to `from...to` (fractions of a turn) that starts at the lower left (150 degrees).
-private struct RotatedTrim: Shape {
+struct RotatedTrim: Shape {
     var from: Double
     var to: Double
 
@@ -142,7 +151,7 @@ struct MiniRing: View {
                         .trim(from: 0, to: max(used, 0.012))
                         .stroke(
                             window.used > window.pace + 0.03 ? Color.tucanoRisk : Color.tucanoOrange,
-                            style: .init(lineWidth: lineWidth, lineCap: .round)
+                            style: .init(lineWidth: lineWidth, lineCap: .butt)
                         )
                         .rotationEffect(.degrees(-90))
                 }

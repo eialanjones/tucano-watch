@@ -9,9 +9,9 @@ struct RepliesView: View {
 
     var body: some View {
         ZStack {
-            TintedBackground(tint: .tucanoOrange, tint2: .auroraFallback)
             content
         }
+        .containerBackground(.clear, for: .tabView)
         .confirmationDialog("Marcar todas como lidas?", isPresented: $confirmAll, titleVisibility: .visible) {
             Button("Marcar todas") { Task { await model.markAllRepliesRead() } }
             Button("Cancelar", role: .cancel) {}

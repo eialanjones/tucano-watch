@@ -20,7 +20,6 @@ struct HomeView: View {
 
     var body: some View {
         ZStack {
-            ForestBackground(offline: model.connection == .offline, rustle: celebration?.addingTimeInterval(0.8))
             VStack(spacing: 0) {
                 // Below the system clock, which otherwise sits on top of the pill's right end.
                 pill.padding(.top, ScreenEdges.belowClock)
@@ -43,6 +42,7 @@ struct HomeView: View {
             .padding(.bottom, ScreenEdges.bottom)
             .ignoresSafeArea(edges: .bottom)
         }
+        .containerBackground(.clear, for: .tabView)
         .sheet(isPresented: $settingsOpen) { SettingsView() }
         .task(id: model.lastDelivery?.at) { await celebrateDelivery() }
     }
@@ -53,6 +53,7 @@ struct HomeView: View {
         celebratedAt = delivery.at
         let start = Date()
         celebration = start
+        model.homeRustle = start.addingTimeInterval(0.8)
         // Also clears when the page is swiped away mid-celebration (the sleep ends early on cancel),
         // but never clears a newer celebration that has already started.
         try? await Task.sleep(for: .seconds(3))

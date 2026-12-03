@@ -9,7 +9,7 @@ struct RiskView: View {
 
     var body: some View {
         ZStack {
-            TintedBackground(tint: .tucanoRisk, tint2: .tucanoRiskDeep)
+            ForestBackground(scene: ForestScene(storm: true))
             ScrollView {
                 VStack(spacing: 6) {
                     AvatarView(definition: agent?.avatar, color: agent?.tint ?? .tucanoRisk, state: .blocked, size: 48)

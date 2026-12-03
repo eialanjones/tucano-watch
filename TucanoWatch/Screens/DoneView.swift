@@ -17,7 +17,7 @@ struct DoneView: View {
     var body: some View {
         let tint = agent?.tint ?? .tucanoOrange
         ZStack {
-            TintedBackground(tint: tint, tint2: .aurora2(agent))
+            TintedBackground(tint: tint)
             ScrollView {
                 VStack(spacing: 6) {
                     AvatarView(definition: agent?.avatar, color: tint, state: .done, mood: .happy, size: 64)
@@ -114,7 +114,7 @@ struct DecidedView: View {
 
     var body: some View {
         ZStack {
-            TintedBackground(tint: .tucanoOrange, tint2: Color(red: 0.3, green: 0.2, blue: 0.1))
+            ForestBackground(scene: ForestScene(light: .tucanoOrange))
             VStack(spacing: 8) {
                 Image(systemName: "checkmark.seal.fill")
                     .font(.system(size: 40))

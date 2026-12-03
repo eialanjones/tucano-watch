@@ -13,7 +13,7 @@ struct SkillView: View {
     var body: some View {
         let tint = agent?.tint ?? .tucanoOrange
         ZStack {
-            TintedBackground(tint: tint, tint2: .aurora2(agent))
+            TintedBackground(tint: tint)
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
                     header(tint: tint)

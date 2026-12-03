@@ -3,14 +3,13 @@ import SwiftUI
 /// Seconds the person has to cancel anything sent or decided by voice.
 let cancelWindow: Double = 3
 
-/// Aurora that dims by itself when the wrist is down.
+/// The forest lit from the top-left by the agent's colour; `reading` sinks the foliage and darkens it for long text.
 struct TintedBackground: View {
     let tint: Color
-    let tint2: Color
-    @Environment(\.isLuminanceReduced) private var dim
+    var reading = false
 
     var body: some View {
-        Aurora(tint: tint, tint2: tint2, dim: dim)
+        ForestBackground(scene: ForestScene(reading: reading, light: tint))
     }
 }
 

@@ -15,7 +15,7 @@ struct ComposeView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            TintedBackground(tint: tint, tint2: .aurora2(selected))
+            TintedBackground(tint: tint)
             ScrollView {
                 VStack(spacing: 8) {
                     TextField("Escreva ou dite…", text: $text, axis: .vertical)

@@ -18,13 +18,13 @@ struct PaceView: View {
 
     var body: some View {
         ZStack {
-            TintedBackground(tint: Color(hex: "#3ccf7a"), tint2: .tucanoOrange)
             if let usage = model.usage {
                 loaded(usage.pace)
             } else {
                 UsageWaiting(failed: model.usageError) { Task { await model.loadUsage() } }
             }
         }
+        .containerBackground(.clear, for: .tabView)
         .onChange(of: model.homePage, initial: true) { sync() }
         .onChange(of: model.usage != nil) { sync() }
         .sheet(item: $openLogin) { AccountDetailView(login: $0) }
@@ -56,10 +56,11 @@ struct PaceView: View {
         let length = lengths.contains(minutes) ? minutes : lengths.first
         if let length, let src = Self.source(length, pace) {
             GeometryReader { proxy in
-                let side = min(UsageLayout.compact ? 92 : 108, proxy.size.height * 0.46)
+                let side = min(UsageLayout.compact ? 92 : 108, proxy.size.height * 0.40)
                 VStack(spacing: 3) {
                     if lengths.count > 1 { tabs(selected: length) }
                     gauge(src, side: side)
+                    pill(PaceReading(used: src.used, pace: src.pace))
                     hook(pace, src, length: length)
                     accounts(pace, length: length)
                 }
@@ -114,21 +115,23 @@ struct PaceView: View {
                     .font(.system(size: 10, weight: .medium, design: .rounded))
                     .foregroundStyle(.secondary)
                     .minimumScaleFactor(0.7)
-                Text(reading.isOver ? reading.pill : "✓ \(reading.pill)")
-                    .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                    .lineLimit(1)
-                    .fixedSize()
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 2)
-                    .background(Capsule().fill((reading.isOver ? Color.tucanoRisk : Color.tucanoGreen).opacity(0.28)))
-                    .foregroundStyle(reading.isOver ? Color.tucanoRisk : Color.tucanoGreen)
-                    .padding(.top, 3)
             }
             .frame(width: side * 0.8)
             .padding(.top, side * 0.2)
         }
         .frame(width: side, height: side * 0.86, alignment: .top)
         .accessibilityElement(children: .combine)
+    }
+
+    private func pill(_ reading: PaceReading) -> some View {
+        Text(reading.isOver ? reading.pill : "✓ \(reading.pill)")
+            .font(.system(size: 9.5, weight: .bold, design: .rounded))
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 8)
+            .padding(.vertical, 2)
+            .background(Capsule().fill((reading.isOver ? Color.tucanoRisk : Color.tucanoGreen).opacity(0.28)))
+            .foregroundStyle(reading.isOver ? Color.tucanoRisk : Color.tucanoGreen)
     }
 
     @ViewBuilder private func hook(_ pace: WatchUsagePace, _ src: Source, length: Double) -> some View {
@@ -172,6 +175,7 @@ struct PaceView: View {
                     }
                 }
             }
+            .padding(.horizontal, 10)
         }
     }
 }

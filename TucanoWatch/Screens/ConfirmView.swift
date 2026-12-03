@@ -32,7 +32,7 @@ struct ConfirmView: View {
     var body: some View {
         let tint: Color = isRefusal ? .tucanoRisk : (agent?.tint ?? .tucanoOrange)
         ZStack {
-            TintedBackground(tint: tint, tint2: .aurora2(agent))
+            TintedBackground(tint: tint)
             VStack(spacing: 8) {
                 Text(heading)
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
@@ -70,10 +70,12 @@ struct ConfirmView: View {
 struct SuccessView: View {
     let text: String
     @Environment(AppModel.self) private var model
+    /// Set when the screen shows, so the fireflies rise right then.
+    @State private var burst: Date?
 
     var body: some View {
         ZStack {
-            TintedBackground(tint: .tucanoGreen, tint2: Color(red: 0.05, green: 0.25, blue: 0.15))
+            ForestBackground(scene: ForestScene(light: .tucanoGreen, burst: burst))
             VStack(spacing: 8) {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 54))
@@ -85,6 +87,7 @@ struct SuccessView: View {
         }
         .contentShape(Rectangle())
         .onTapGesture { model.advance() }
+        .onAppear { burst = Date() }
         .task {
             try? await Task.sleep(for: .seconds(1.2))
             if !Task.isCancelled { model.advance() }

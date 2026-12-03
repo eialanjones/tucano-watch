@@ -14,6 +14,37 @@ struct ForestPalette: Sendable {
     /// 0…1 visibility of the stars and the fireflies.
     let stars: Double
     let flies: Double
+    /// The six forest colours as RGB triples, for mixing (storm) without round-tripping through `Color`.
+    let tones: Tones
+
+    /// RGB (0…1) of the colours the forest layers are filled with.
+    struct Tones: Sendable {
+        var sky1, sky2, far, mid, near, rib: SIMD3<Double>
+
+        func mixed(toward o: Tones, _ k: Double) -> Tones {
+            Tones(sky1: sky1 + (o.sky1 - sky1) * k, sky2: sky2 + (o.sky2 - sky2) * k, far: far + (o.far - far) * k,
+                  mid: mid + (o.mid - mid) * k, near: near + (o.near - near) * k, rib: rib + (o.rib - rib) * k)
+        }
+    }
+
+    static func color(_ v: SIMD3<Double>, opacity: Double = 1) -> Color {
+        Color(.sRGB, red: v.x, green: v.y, blue: v.z, opacity: opacity)
+    }
+
+    private static func rgb(_ v: UInt32) -> SIMD3<Double> {
+        SIMD3(Double((v >> 16) & 0xFF) / 255, Double((v >> 8) & 0xFF) / 255, Double(v & 0xFF) / 255)
+    }
+
+    /// Dark red storm look a risky action pulls the forest toward.
+    private static let stormTones = Tones(sky1: rgb(0x0d0507), sky2: rgb(0x5a1517), far: rgb(0x2c1013),
+                                          mid: rgb(0x1b090b), near: rgb(0x090304), rib: rgb(0x3d1518))
+
+    /// This palette pulled toward the storm look by `amount` (0…1); stars and fireflies fade out.
+    func stormed(_ amount: Double) -> ForestPalette {
+        guard amount > 0.001 else { return self }
+        return ForestPalette(tones: tones.mixed(toward: Self.stormTones, amount), halo: halo,
+                             stars: stars * (1 - amount), flies: flies * (1 - amount))
+    }
 
     /// Raw palette: RGB in 0…1 plus the scalar fields, used for interpolation.
     private struct Raw: Sendable {
@@ -22,11 +53,9 @@ struct ForestPalette: Sendable {
 
         init(_ sky1: UInt32, _ sky2: UInt32, _ far: UInt32, _ mid: UInt32, _ near: UInt32, _ rib: UInt32,
              _ halo: UInt32, haloA: Double, stars: Double, flies: Double) {
-            func rgb(_ v: UInt32) -> SIMD3<Double> {
-                SIMD3(Double((v >> 16) & 0xFF) / 255, Double((v >> 8) & 0xFF) / 255, Double(v & 0xFF) / 255)
-            }
-            self.sky1 = rgb(sky1); self.sky2 = rgb(sky2); self.far = rgb(far); self.mid = rgb(mid)
-            self.near = rgb(near); self.rib = rgb(rib); self.halo = rgb(halo)
+            self.sky1 = ForestPalette.rgb(sky1); self.sky2 = ForestPalette.rgb(sky2); self.far = ForestPalette.rgb(far)
+            self.mid = ForestPalette.rgb(mid); self.near = ForestPalette.rgb(near); self.rib = ForestPalette.rgb(rib)
+            self.halo = ForestPalette.rgb(halo)
             self.haloA = haloA; self.stars = stars; self.flies = flies
         }
 
@@ -57,12 +86,16 @@ struct ForestPalette: Sendable {
         (0, night), (5, night), (6.6, dawn), (9, day), (16, day), (18.4, dusk), (20.4, night), (24, night),
     ]
 
+    private init(tones: Tones, halo: Color, stars: Double, flies: Double) {
+        self.tones = tones
+        sky1 = Self.color(tones.sky1); sky2 = Self.color(tones.sky2); far = Self.color(tones.far)
+        mid = Self.color(tones.mid); near = Self.color(tones.near); rib = Self.color(tones.rib)
+        self.halo = halo; self.stars = stars; self.flies = flies
+    }
+
     private init(_ r: Raw) {
-        func color(_ v: SIMD3<Double>) -> Color { Color(.sRGB, red: v.x, green: v.y, blue: v.z, opacity: 1) }
-        sky1 = color(r.sky1); sky2 = color(r.sky2); far = color(r.far); mid = color(r.mid)
-        near = color(r.near); rib = color(r.rib)
-        halo = Color(.sRGB, red: r.halo.x, green: r.halo.y, blue: r.halo.z, opacity: r.haloA)
-        stars = r.stars; flies = r.flies
+        self.init(tones: Tones(sky1: r.sky1, sky2: r.sky2, far: r.far, mid: r.mid, near: r.near, rib: r.rib),
+                  halo: Self.color(r.halo, opacity: r.haloA), stars: r.stars, flies: r.flies)
     }
 
     /// Palette for a local hour; smoothstep between the neighbouring keys.

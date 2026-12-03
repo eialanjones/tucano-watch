@@ -30,6 +30,13 @@ enum UsageFormat {
 
     static func dollars(_ usd: Double) -> String { "US$ \(number(usd.rounded()))" }
 
+    /// "US$ 758", "US$ 9,9 mil", "US$ 12 mil", "US$ 1,4 mi": same units and rounding as `tokenParts`.
+    static func dollarsShort(_ usd: Double) -> String {
+        guard usd >= 1000 else { return dollars(usd) }
+        let p = tokenParts(usd)
+        return "US$ \(p.value) \(p.unit)"
+    }
+
     static func percent(_ fraction: Double) -> Int { Int((fraction * 100).rounded()) }
 
     /// The line under the ring: how today compares with yesterday up to the same hour.

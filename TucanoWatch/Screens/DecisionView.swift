@@ -9,7 +9,7 @@ struct DecisionView: View {
     var body: some View {
         let tint = agent?.tint ?? .tucanoOrange
         ZStack(alignment: .topLeading) {
-            TintedBackground(tint: tint, tint2: .aurora2(agent))
+            TintedBackground(tint: tint)
             ScrollView {
                 VStack(spacing: 5) {
                     AvatarView(definition: agent?.avatar, color: tint, state: .waiting, size: 44)

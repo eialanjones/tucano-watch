@@ -5,19 +5,20 @@ struct TodayView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var progress: CGFloat = 0
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
     @State private var showDetail = false
 
     private var ringSize: CGFloat { UsageLayout.compact ? 92 : 108 }
 
     var body: some View {
         ZStack {
-            TintedBackground(tint: Color(hex: "#22a35a"), tint2: Color(hex: "#fb7b04"))
             if let day = model.usage?.day {
                 loaded(day)
             } else {
                 UsageWaiting(failed: model.usageError) { Task { await model.loadUsage() } }
             }
         }
+        .containerBackground(.clear, for: .tabView)
         .onChange(of: model.homePage, initial: true) { sync() }
         .onChange(of: model.usage != nil) { sync() }
         .sheet(isPresented: $showDetail) {
@@ -52,20 +53,36 @@ struct TodayView: View {
     private func ring(_ day: WatchUsageDay) -> some View {
         ZStack {
             DonutRing(slices: Self.slices(day), lineWidth: 12, progress: progress)
+            // Solid disc so stars and leaves never pass behind the number.
+            Circle()
+                .fill(discColor.opacity(0.94))
+                .frame(width: ringSize - 24 - 4, height: ringSize - 24 - 4)
             VStack(spacing: 0) {
                 if day.total > 0 {
                     let parts = UsageFormat.tokenParts(day.total)
                     // One Text, so the number and its unit shrink together instead of the number being cut.
-                    (Text(parts.value).font(.system(size: 26, weight: .heavy, design: .rounded))
+                    (Text(parts.value).font(.system(size: UsageLayout.compact ? 24 : 26, weight: .heavy, design: .rounded))
                         + Text(parts.unit.isEmpty ? "" : " \(parts.unit)").font(.system(size: 12, weight: .bold, design: .rounded)))
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
                     Text("tokens hoje").font(.system(size: 10, weight: .medium, design: .rounded)).foregroundStyle(.secondary)
-                    Text("\(UsageFormat.dollars(day.apiUsd)) na API")
-                        .font(.system(size: 9, weight: .medium, design: .rounded))
-                        .foregroundStyle(.tertiary)
-                        .minimumScaleFactor(0.7)
-                        .lineLimit(1)
+                    if UsageLayout.compact {
+                        Text("\(UsageFormat.dollarsShort(day.apiUsd)) na API")
+                            .font(.system(size: 9, weight: .semibold, design: .rounded))
+                            .foregroundStyle(.secondary)
+                            .minimumScaleFactor(0.6)
+                            .lineLimit(1)
+                    } else {
+                        Text(UsageFormat.dollarsShort(day.apiUsd))
+                            .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                            .foregroundStyle(.secondary)
+                            .minimumScaleFactor(0.7)
+                            .lineLimit(1)
+                        Text("na API")
+                            .font(.system(size: 8.5, weight: .medium, design: .rounded))
+                            .foregroundStyle(.tertiary)
+                            .lineLimit(1)
+                    }
                 } else {
                     Text("Nenhum token hoje ainda")
                         .font(.system(size: 12, weight: .semibold, design: .rounded))
@@ -76,6 +93,10 @@ struct TodayView: View {
             .padding(.horizontal, 14)
         }
         .frame(width: ringSize, height: ringSize)
+    }
+
+    private var discColor: Color {
+        isLuminanceReduced ? ForestPalette.wristDown.near : ForestPalette.at(hour: ForestPalette.hour(of: Date())).near
     }
 
     private func headline(_ day: WatchUsageDay) -> some View {

@@ -16,7 +16,7 @@ struct BriefingView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            TintedBackground(tint: tint, tint2: .aurora2(agent))
+            TintedBackground(tint: tint, reading: true)
             content
             BackButton { leave() }
         }
