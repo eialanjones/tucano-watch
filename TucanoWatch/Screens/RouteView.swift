@@ -3,6 +3,7 @@ import SwiftUI
 struct RouteView: View {
     let plan: RoutePlan
     @Environment(AppModel.self) private var model
+    @Environment(\.isLuminanceReduced) private var dim
 
     private var agent: WatchAgent? { model.agent(plan.agentId) ?? model.tuca }
     private var tint: Color { agent?.tint ?? .tucanoOrange }
@@ -17,14 +18,14 @@ struct RouteView: View {
             ScrollView {
                 VStack(spacing: 6) {
                     ZStack {
-                        CountdownRing(tint: tint.opacity(0.9), lineWidth: 3)
+                        CountdownRing(tint: dim ? NightInk.moon.opacity(0.8) : tint.opacity(0.9), lineWidth: 3)
                         AvatarView(definition: agent?.avatar, color: tint, state: .idle, mood: .happy, size: 54)
                     }
                     .frame(width: 76, height: 76)
                     StaggeredWords(text: plan.text)
                         .frame(maxWidth: .infinity)
                     HStack(spacing: 5) {
-                        Circle().fill(tint).frame(width: 7, height: 7)
+                        Circle().fill(dim ? NightInk.moon : tint).frame(width: 7, height: 7)
                         Text(destination)
                             .font(.system(size: 12, weight: .bold, design: .rounded))
                     }

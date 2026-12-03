@@ -5,6 +5,7 @@ struct AccountDetailView: View {
     let login: WatchUsageLogin
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isLuminanceReduced) private var dim
 
     /// The freshest copy of the account (the page refreshes every minute while it is open).
     private var current: WatchUsageLogin {
@@ -22,7 +23,7 @@ struct AccountDetailView: View {
                     if let spare = model.usage?.pace.spare, spare.loginId == account.id {
                         Text("Vai sobrar \(UsageFormat.percent(spare.left))% — \(UsageFormat.resetSentence(spare.resetsAt)). O Tucano usa ela primeiro.")
                             .font(.system(size: 11, weight: .semibold, design: .rounded))
-                            .foregroundStyle(Color.tucanoGreen)
+                            .foregroundStyle(NightInk.text(dim, Color.tucanoGreen))
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     freshness(account.readAt)
@@ -41,7 +42,7 @@ struct AccountDetailView: View {
                 let reading = PaceReading(used: window.used, pace: window.pace)
                 Text("\(UsageFormat.percent(window.used))% usado · \(reading.sentence)")
                     .font(.system(size: 12, weight: .bold, design: .rounded))
-                    .foregroundStyle(reading.isOver ? Color.tucanoRisk : .primary)
+                    .foregroundStyle(reading.isOver ? (dim ? NightInk.ember : Color.tucanoRisk) : .primary)
                 Text(UsageFormat.resetSentence(window.resetsAt))
                     .font(.system(size: 10, weight: .medium, design: .rounded))
                     .foregroundStyle(.secondary)
@@ -58,7 +59,7 @@ struct AccountDetailView: View {
         let read = UsageFormat.readWords(readAt)
         return Text(read.stale && readAt != nil ? "\(read.text) · leitura antiga" : read.text)
             .font(.system(size: 10, weight: .medium, design: .rounded))
-            .foregroundStyle(read.stale ? Color.orange : .secondary)
+            .foregroundStyle(read.stale && !dim ? Color.orange : .secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

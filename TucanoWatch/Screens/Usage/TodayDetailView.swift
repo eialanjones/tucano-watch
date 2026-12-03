@@ -4,6 +4,7 @@ import SwiftUI
 struct TodayDetailView: View {
     let day: WatchUsageDay
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isLuminanceReduced) private var dim
 
     var body: some View {
         NavigationStack {
@@ -38,7 +39,7 @@ struct TodayDetailView: View {
                 Text(agent.name).font(.system(size: 12, weight: .semibold, design: .rounded)).lineLimit(1)
                 GeometryReader { proxy in
                     Capsule()
-                        .fill(Color(hex: agent.color))
+                        .fill(Color(hex: agent.color).opacity(dim ? 0.7 : 1))
                         .frame(width: max(4, proxy.size.width * agent.tokens / biggest))
                 }
                 .frame(height: 5)
@@ -58,11 +59,11 @@ struct TodayDetailView: View {
                 let isToday = index == day.week.count - 1
                 VStack(spacing: 3) {
                     Capsule()
-                        .fill(isToday ? Color.tucanoOrange : Color.white.opacity(0.35))
+                        .fill(dim ? NightInk.moon.opacity(isToday ? 0.7 : 0.3) : (isToday ? Color.tucanoOrange : Color.white.opacity(0.35)))
                         .frame(height: max(4, 32 * bar.tokens / biggest))
                     Text(UsageFormat.weekdayInitial(bar.start))
                         .font(.system(size: 10, weight: isToday ? .bold : .medium, design: .rounded))
-                        .foregroundStyle(isToday ? Color.tucanoOrange : .secondary)
+                        .foregroundStyle(dim ? NightInk.moon.opacity(isToday ? 0.9 : 0.5) : (isToday ? Color.tucanoOrange : .secondary))
                 }
                 .frame(maxWidth: .infinity)
             }

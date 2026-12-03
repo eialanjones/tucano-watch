@@ -17,14 +17,16 @@ struct TintedBackground: View {
 struct CountdownRing: View {
     let tint: Color
     var lineWidth: CGFloat = 4
+    @Environment(\.isLuminanceReduced) private var dim
     @State private var progress: CGFloat = 1
 
     var body: some View {
+        let ink = dim ? NightInk.moon : tint
         Circle()
             .trim(from: 0, to: progress)
-            .stroke(tint, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+            .stroke(ink, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
             .rotationEffect(.degrees(-90))
-            .background(Circle().stroke(tint.opacity(0.2), lineWidth: lineWidth))
+            .background(Circle().stroke(ink.opacity(0.2), lineWidth: lineWidth))
             .onAppear {
                 withAnimation(.linear(duration: cancelWindow)) { progress = 0 }
             }
@@ -59,15 +61,22 @@ struct BackButton: View {
 struct MicPill: View {
     let title: String
     let action: () -> Void
+    @Environment(\.isLuminanceReduced) private var dim
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Image(systemName: "mic.fill")
                     .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(dim ? NightInk.moon.opacity(0.8) : Color.white)
                     .frame(width: 26, height: 26)
-                    .background(Circle().fill(Color.tucanoOrange))
+                    .background {
+                        if dim {
+                            Circle().fill(NightInk.black).overlay(Circle().stroke(NightInk.moon.opacity(0.17), lineWidth: 0.8))
+                        } else {
+                            Circle().fill(Color.tucanoOrange)
+                        }
+                    }
                 Text(title)
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
                     .lineLimit(1)

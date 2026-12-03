@@ -19,6 +19,8 @@ struct AvatarPainter: Sendable {
     let still: Bool
     /// No definition: an empty, more transparent glass circle.
     let hollow: Bool
+    /// Wrist down (Always On): a black silhouette with a coloured rim and lit eyes, see `AvatarNightPainter.swift`.
+    var night = false
 
     /// Share of the avatar frame the body's larger side fills.
     static let fill: CGFloat = 0.74
@@ -36,6 +38,11 @@ struct AvatarPainter: Sendable {
             .scaledBy(x: k, y: k)
             .translatedBy(x: -b.midX, y: -b.midY)
         let shares = AvatarMotion.markShares(pose.bang)
+
+        if night {
+            drawNight(&ctx, base: base, scale: k, shares: shares)
+            return
+        }
 
         if detailed { drawGlow(&ctx, base: base, rgb: rgb, side: side, scale: k) }
 
@@ -73,7 +80,7 @@ struct AvatarPainter: Sendable {
 
     /// viewBox → canvas for the body: hop, lean and squash about the base, an optional shrink
     /// toward the centre (giving way to the mark), and a screen-space offset for a volume slice.
-    private func bodyTransform(base: CGAffineTransform, offset: CGPoint, shrink: Double) -> CGAffineTransform {
+    func bodyTransform(base: CGAffineTransform, offset: CGPoint, shrink: Double) -> CGAffineTransform {
         let b = geometry.bounds
         let bx = b.midX, by = b.maxY
         var t = base
@@ -278,7 +285,7 @@ struct AvatarPainter: Sendable {
 
     /// The "!" of a blocked bot, about the body's centre, grown by `grown` 0…1, jumping and
     /// shaking with its alarm.
-    private func bangShape(grown g: Double) -> (path: Path, bounds: CGRect) {
+    func bangShape(grown g: Double) -> (path: Path, bounds: CGRect) {
         let b = geometry.bounds
         let u = AvatarMotion.clamp(Double(min(b.width, b.height)), 34, 78)
         let barW = 0.21 * u, barH = 0.5 * u, dot = 0.115 * u, gap = 0.1 * u

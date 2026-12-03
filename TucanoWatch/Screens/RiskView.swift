@@ -4,6 +4,7 @@ struct RiskView: View {
     let approval: PendingApproval
     @Environment(AppModel.self) private var model
     @State private var showCommand = false
+    @Environment(\.isLuminanceReduced) private var dim
 
     private var agent: WatchAgent? { model.agent(approval.agentId) }
 
@@ -16,10 +17,11 @@ struct RiskView: View {
                     VStack(spacing: 2) {
                         Label("Alto risco", systemImage: "exclamationmark.triangle.fill")
                             .font(.system(size: 11, weight: .bold, design: .rounded))
-                            .foregroundStyle(Color.tucanoRisk)
+                            .foregroundStyle(dim ? NightInk.ember : Color.tucanoRisk)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
-                            .background(Capsule().fill(Color.tucanoRisk.opacity(0.2)))
+                            .background(Capsule().fill(dim ? Color.clear : Color.tucanoRisk.opacity(0.2)))
+                            .overlay { if dim { Capsule().strokeBorder(NightInk.ember, lineWidth: 1) } }
                         Text("Pode causar dano")
                             .font(.system(size: 11, design: .rounded))
                             .foregroundStyle(.secondary)
@@ -27,6 +29,7 @@ struct RiskView: View {
                     Text(approval.title)
                         .font(.system(size: 17, weight: .bold, design: .rounded))
                         .multilineTextAlignment(.center)
+                        .nightPrivate()
                     if approval.command != nil {
                         Button("Ver o que vai rodar") {
                             Haptics.click()
@@ -70,6 +73,8 @@ struct RiskView: View {
                     .font(.system(size: 11, design: .monospaced))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .nightInkRoot()
+            .debugWristDown()
         }
     }
 }
@@ -84,6 +89,7 @@ struct HoldButton: View {
     /// Resets by itself when the press ends or is cancelled (drift, disabled, wrist down).
     @GestureState private var pressing = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isLuminanceReduced) private var dim
 
     private static let duration: Double = 2
     private static let tick: Duration = .milliseconds(500)
@@ -91,13 +97,13 @@ struct HoldButton: View {
 
     var body: some View {
         ZStack {
-            Circle().fill(tint.opacity(0.22))
-            TimelineView(.animation(paused: reduceMotion)) { context in
+            Circle().fill(dim ? NightInk.black : tint.opacity(0.22))
+            TimelineView(.animation(paused: reduceMotion || dim)) { context in
                 Wave(level: level, phase: reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate * 4)
-                    .fill(LinearGradient(colors: [tint, tint.opacity(0.75)], startPoint: .top, endPoint: .bottom))
+                    .fill(dim ? AnyShapeStyle(NightInk.black) : AnyShapeStyle(LinearGradient(colors: [tint, tint.opacity(0.75)], startPoint: .top, endPoint: .bottom)))
             }
             .clipShape(Circle())
-            Circle().strokeBorder(tint, lineWidth: 2)
+            Circle().strokeBorder(dim ? NightInk.ember : tint, lineWidth: 2)
             if busy {
                 ProgressView()
             } else {

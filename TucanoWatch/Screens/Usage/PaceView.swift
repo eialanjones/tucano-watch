@@ -5,6 +5,7 @@ import SwiftUI
 struct PaceView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isLuminanceReduced) private var dim
     @State private var minutes: Double = UsageWindowLength.week
     @State private var drawn: Double = 0
     @State private var openLogin: WatchUsageLogin?
@@ -27,7 +28,7 @@ struct PaceView: View {
         .containerBackground(.clear, for: .tabView)
         .onChange(of: model.homePage, initial: true) { sync() }
         .onChange(of: model.usage != nil) { sync() }
-        .sheet(item: $openLogin) { AccountDetailView(login: $0) }
+        .sheet(item: $openLogin) { AccountDetailView(login: $0).nightInkRoot().debugWristDown() }
     }
 
     private func sync() {
@@ -82,7 +83,7 @@ struct PaceView: View {
             tab("5 horas", UsageWindowLength.session, selected)
         }
         .padding(2)
-        .background(Capsule().fill(Color.white.opacity(0.1)))
+        .background(Capsule().fill(dim ? Color.clear : Color.white.opacity(0.1)))
         .frame(height: 22)
         .padding(.horizontal, 10)
     }
@@ -92,12 +93,28 @@ struct PaceView: View {
             Haptics.click()
             withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { minutes = length }
         } label: {
-            Text(title)
-                .font(.system(size: 10, weight: .bold, design: .rounded))
+            tabLabel(title, selected: selected == length)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Capsule().fill(selected == length ? Color.white.opacity(0.22) : .clear))
+                .background(Capsule().fill(selected == length && !dim ? Color.white.opacity(0.22) : .clear))
+                .overlay {
+                    if dim && selected == length {
+                        Capsule().strokeBorder(NightInk.moon.opacity(0.17), lineWidth: 0.8)
+                    }
+                }
         }
         .buttonStyle(.plain)
+    }
+
+    /// Wrist down, the selected tab is brighter than the others (the outline marks it); day keeps the default ink.
+    @ViewBuilder private func tabLabel(_ title: String, selected: Bool) -> some View {
+        if dim {
+            Text(title)
+                .font(.system(size: 10, weight: .bold, design: .rounded))
+                .foregroundStyle(NightInk.moon.opacity(selected ? 0.8 : 0.44))
+        } else {
+            Text(title)
+                .font(.system(size: 10, weight: .bold, design: .rounded))
+        }
     }
 
     private func gauge(_ src: Source, side: CGFloat) -> some View {
@@ -130,8 +147,8 @@ struct PaceView: View {
             .fixedSize()
             .padding(.horizontal, 8)
             .padding(.vertical, 2)
-            .background(Capsule().fill((reading.isOver ? Color.tucanoRisk : Color.tucanoGreen).opacity(0.28)))
-            .foregroundStyle(reading.isOver ? Color.tucanoRisk : Color.tucanoGreen)
+            .background(Capsule().fill(dim ? Color.clear : (reading.isOver ? Color.tucanoRisk : Color.tucanoGreen).opacity(0.28)))
+            .foregroundStyle(dim ? (reading.isOver ? NightInk.ember : NightInk.moon.opacity(0.62)) : (reading.isOver ? Color.tucanoRisk : Color.tucanoGreen))
     }
 
     @ViewBuilder private func hook(_ pace: WatchUsagePace, _ src: Source, length: Double) -> some View {

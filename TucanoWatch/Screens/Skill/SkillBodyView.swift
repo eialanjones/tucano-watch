@@ -21,7 +21,9 @@ struct SkillBodyView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(skill?.title ?? "Skill nova")
                             .font(.system(size: settings.bigText ? 19 : 16, weight: .bold, design: .rounded))
+                            .nightPrivate()
                         BlockList(blocks: blocks, size: settings.bigText ? 16 : 13)
+                            .nightPrivate()
                         Color.clear.frame(height: 20)
                     }
                     .padding(.horizontal, 8)

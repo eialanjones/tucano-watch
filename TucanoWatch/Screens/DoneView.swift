@@ -6,6 +6,7 @@ struct DoneView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(SpeechPlayer.self) private var speech
     @State private var loader = ReplyLoader()
+    @Environment(\.isLuminanceReduced) private var dim
 
     private var agent: WatchAgent? { model.agent(payload.agentId) }
 
@@ -23,12 +24,13 @@ struct DoneView: View {
                     AvatarView(definition: agent?.avatar, color: tint, state: .done, mood: .happy, size: 64)
                     Text("\(agent?.name ?? "O agente") terminou")
                         .font(.system(size: 12, weight: .bold, design: .rounded))
-                        .foregroundStyle(tint)
+                        .foregroundStyle(NightInk.text(dim, tint))
                     if !payload.body.isEmpty {
                         Text(payload.body)
                             .font(.system(size: 15, weight: .bold, design: .rounded))
                             .multilineTextAlignment(.center)
                             .lineLimit(4)
+                            .nightPrivate()
                     }
                     status
                     actions.padding(.top, 4)
@@ -99,6 +101,7 @@ struct DoneView: View {
 struct DecidedView: View {
     let info: DecidedInfo
     @Environment(AppModel.self) private var model
+    @Environment(\.isLuminanceReduced) private var dim
 
     private var detail: String {
         let what: String
@@ -114,11 +117,11 @@ struct DecidedView: View {
 
     var body: some View {
         ZStack {
-            ForestBackground(scene: ForestScene(light: .tucanoOrange))
+            ForestBackground(scene: ForestScene(light: dim ? nil : .tucanoOrange))
             VStack(spacing: 8) {
                 Image(systemName: "checkmark.seal.fill")
                     .font(.system(size: 40))
-                    .foregroundStyle(Color.tucanoOrange)
+                    .foregroundStyle(dim ? NightInk.moon.opacity(0.9) : Color.tucanoOrange)
                 Text("Já decidido")
                     .font(.system(size: 18, weight: .bold, design: .rounded))
                 Text(detail)

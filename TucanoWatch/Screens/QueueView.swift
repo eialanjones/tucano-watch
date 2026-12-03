@@ -2,6 +2,7 @@ import SwiftUI
 
 struct QueueView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.isLuminanceReduced) private var dim
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -35,16 +36,17 @@ struct QueueView: View {
                     if item.isRisk {
                         Text("Alto risco")
                             .font(.system(size: 10, weight: .bold, design: .rounded))
-                            .foregroundStyle(Color.tucanoRisk)
+                            .foregroundStyle(dim ? NightInk.ember : Color.tucanoRisk)
                     } else if case .skill = item {
                         Text("Skill")
                             .font(.system(size: 10, weight: .bold, design: .rounded))
-                            .foregroundStyle(tint)
+                            .foregroundStyle(NightInk.text(dim, tint))
                     }
                     Text(item.title)
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
+                        .nightPrivate()
                 }
                 Spacer(minLength: 0)
             }

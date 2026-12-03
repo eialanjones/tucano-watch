@@ -6,6 +6,7 @@ struct SkillView: View {
     let skill: PendingSkill
     @Environment(AppModel.self) private var model
     @Environment(AppSettings.self) private var settings
+    @Environment(\.isLuminanceReduced) private var dim
 
     private static let shown = 5
     private var agent: WatchAgent? { model.agent(skill.agentId) }
@@ -36,11 +37,12 @@ struct SkillView: View {
             AvatarView(definition: agent?.avatar, color: tint, state: .waiting, size: 50)
             Text("\(agent?.name ?? "Um agente") \(skill.change == .new ? "quer criar uma skill" : "quer mudar a skill")")
                 .font(.system(size: 12, weight: .bold, design: .rounded))
-                .foregroundStyle(tint)
+                .foregroundStyle(NightInk.text(dim, tint))
                 .multilineTextAlignment(.center)
             Text(skill.title)
                 .font(.system(size: 17, weight: .bold, design: .rounded))
                 .multilineTextAlignment(.center)
+                .nightPrivate()
         }
         .frame(maxWidth: .infinity)
     }
@@ -52,6 +54,7 @@ struct SkillView: View {
                 .foregroundStyle(.secondary)
             Text(reason)
                 .font(.system(size: settings.bigText ? 15 : 12, design: .rounded))
+                .nightPrivate()
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -91,7 +94,7 @@ struct SkillView: View {
     private func count(_ text: String, _ color: Color) -> some View {
         Text(text)
             .font(.system(size: 11, weight: .bold, design: .rounded))
-            .foregroundStyle(color)
+            .foregroundStyle(NightInk.text(dim, color))
     }
 
     private func stepList(_ titles: [String], mark: String, color: Color) -> some View {
@@ -100,11 +103,12 @@ struct SkillView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(mark)
                         .font(.system(size: 13, weight: .heavy, design: .rounded))
-                        .foregroundStyle(color)
+                        .foregroundStyle(NightInk.text(dim, color))
                         .frame(width: 12)
                     Text(title)
                         .font(.system(size: settings.bigText ? 15 : 12, weight: .medium, design: .rounded))
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .nightPrivate()
                 }
             }
             if titles.count > Self.shown {
@@ -129,7 +133,7 @@ struct SkillView: View {
             ActionButton(title: "Recusar") {
                 model.screen = .confirm(VoiceConfirm(word: "Recusar", action: .refuseSkill(skill.id)))
             }
-            ActionButton(title: "Aprovar", fill: .tucanoGreen) {
+            ActionButton(title: "Aprovar", fill: .tucanoGreen, ember: true) {
                 model.screen = .confirm(VoiceConfirm(word: "Aprovar", action: .approveSkill(skill.id)))
             }
             .handGestureShortcut(.primaryAction)

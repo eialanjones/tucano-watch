@@ -10,6 +10,8 @@ struct TucanoWatchApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .nightInkRoot()
+                .debugWristDown()
                 .environment(model)
                 .environment(settings)
                 .environment(speech)

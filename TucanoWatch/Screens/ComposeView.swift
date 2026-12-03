@@ -4,6 +4,7 @@ struct ComposeView: View {
     @Environment(AppModel.self) private var model
     @State private var text: String
     @State private var agentId: String?
+    @Environment(\.isLuminanceReduced) private var dim
 
     init(draft: String, agentId: String?) {
         _text = State(initialValue: draft)
@@ -30,7 +31,7 @@ struct ComposeView: View {
                                 } label: {
                                     AvatarView(definition: agent.avatar, color: agent.tint, state: .idle, size: 34)
                                         .padding(4)
-                                        .overlay(Circle().stroke(.white, lineWidth: agent.id == selected?.id ? 2 : 0))
+                                        .overlay(Circle().stroke(dim ? NightInk.moon : .white, lineWidth: agent.id == selected?.id ? 2 : 0))
                                 }
                                 .buttonStyle(.plain)
                                 .disabled(model.busy)
@@ -61,14 +62,15 @@ struct ComposeView: View {
                     // Says who it goes to, so the chosen avatar needs no extra line under the row.
                     Text(sendTitle)
                         .font(.system(size: 14, weight: .bold, design: .rounded))
-                        .foregroundStyle(.black)
+                        .foregroundStyle(dim ? NightInk.ember : .black)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                         .padding(.horizontal, 10)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 40)
-            .background(Capsule().fill(Color.tucanoOrange))
+            .background(Capsule().fill(dim ? Color.clear : Color.tucanoOrange))
+            .overlay { if dim { Capsule().strokeBorder(NightInk.ember, lineWidth: 1.5) } }
         }
         .buttonStyle(.plain)
         .disabled(trimmed.isEmpty || model.busy)

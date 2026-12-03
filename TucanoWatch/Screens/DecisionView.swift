@@ -3,6 +3,7 @@ import SwiftUI
 struct DecisionView: View {
     let approval: PendingApproval
     @Environment(AppModel.self) private var model
+    @Environment(\.isLuminanceReduced) private var dim
 
     private var agent: WatchAgent? { model.agent(approval.agentId) }
 
@@ -15,18 +16,20 @@ struct DecisionView: View {
                     AvatarView(definition: agent?.avatar, color: tint, state: .waiting, size: 44)
                     Text("\(agent?.name ?? "Um agente") está esperando você")
                         .font(.system(size: 12, weight: .bold, design: .rounded))
-                        .foregroundStyle(tint)
+                        .foregroundStyle(NightInk.text(dim, tint))
                         .multilineTextAlignment(.center)
                         .lineLimit(1)
                     Text(approval.title)
                         .font(.system(size: 17, weight: .bold, design: .rounded))
                         .multilineTextAlignment(.center)
+                        .nightPrivate()
                     if let why = approval.why, !why.isEmpty {
                         Text(why)
                             .font(.system(size: 12, design: .rounded))
                             .foregroundStyle(.secondary)
                             .lineLimit(2)
                             .multilineTextAlignment(.center)
+                            .nightPrivate()
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -74,15 +77,16 @@ struct DecisionView: View {
                 } label: {
                     Group {
                         if model.busy {
-                            ProgressView().tint(.white)
+                            ProgressView().tint(NightInk.text(dim, .white))
                         } else {
                             Image(systemName: "checkmark")
                                 .font(.system(size: 18, weight: .heavy))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(dim ? NightInk.ember : .white)
                         }
                     }
                     .frame(width: 44, height: 44)
-                    .background(Circle().fill(Color.tucanoGreen))
+                    .background(Circle().fill(dim ? NightInk.black : Color.tucanoGreen))
+                    .overlay { if dim { Circle().strokeBorder(NightInk.ember, lineWidth: 1.5) } }
                 }
                 .buttonStyle(.plain)
                 .disabled(model.busy)

@@ -40,7 +40,7 @@ enum Inline {
         return out.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    static func styled(_ text: String) -> AttributedString {
+    static func styled(_ text: String, dim: Bool = false) -> AttributedString {
         var source = text
         if let bareURL {
             source = bareURL.stringByReplacingMatches(in: source, range: NSRange(location: 0, length: (source as NSString).length), withTemplate: "$1")
@@ -50,7 +50,7 @@ enum Inline {
         let linked = attributed.runs.filter { $0.link != nil }.map(\.range)
         for range in linked {
             attributed[range].link = nil
-            attributed[range].foregroundColor = Color.tucanoOrange
+            attributed[range].foregroundColor = dim ? NightInk.moon.opacity(0.8) : Color.tucanoOrange
         }
         return attributed
     }
@@ -77,24 +77,25 @@ struct BlockView: View {
     let block: WatchBlock
     let size: CGFloat
     @State private var codeOpen = false
+    @Environment(\.isLuminanceReduced) private var dim
 
     var body: some View {
         switch block.kind {
         case .p: paragraph
         case .item:
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Circle().fill(Color.tucanoOrange).frame(width: 5, height: 5).offset(y: -1)
+                Circle().fill(NightInk.line(dim, Color.tucanoOrange, 0.6)).frame(width: 5, height: 5).offset(y: -1)
                 rich(block.text)
             }
         case .heading:
-            Text(Inline.styled(block.text))
+            Text(Inline.styled(block.text, dim: dim))
                 .font(.system(size: size + 1, weight: .heavy, design: .rounded))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 4)
         case .quote:
             HStack(spacing: 7) {
-                Capsule().fill(Color.secondary.opacity(0.6)).frame(width: 3)
-                Text(Inline.styled(block.text))
+                Capsule().fill(NightInk.line(dim, Color.secondary.opacity(0.6), 0.3)).frame(width: 3)
+                Text(Inline.styled(block.text, dim: dim))
                     .font(.system(size: size, design: .rounded))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -111,7 +112,7 @@ struct BlockView: View {
         let text = chips.isEmpty ? raw : Inline.withoutPullRequests(raw)
         return VStack(alignment: .leading, spacing: 5) {
             if !text.isEmpty {
-                Text(Inline.styled(text))
+                Text(Inline.styled(text, dim: dim))
                     .font(.system(size: size, design: .rounded))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -147,7 +148,7 @@ struct BlockView: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(8)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.06)))
+                    .background(RoundedRectangle(cornerRadius: 10).fill(dim ? Color.clear : Color.white.opacity(0.06)))
             }
         }
     }
@@ -170,12 +171,13 @@ struct BlockList: View {
 /// A thin reading-progress bar on the right edge, over a scroll view.
 struct ReadingProgress: View {
     let value: Double
+    @Environment(\.isLuminanceReduced) private var dim
 
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .top) {
-                Capsule().fill(Color.white.opacity(0.1))
-                Capsule().fill(Color.tucanoOrange)
+                Capsule().fill(NightInk.line(dim, Color.white.opacity(0.1), 0.12))
+                Capsule().fill(NightInk.line(dim, Color.tucanoOrange, 0.5))
                     .frame(height: max(6, geo.size.height * min(max(value, 0), 1)))
             }
         }

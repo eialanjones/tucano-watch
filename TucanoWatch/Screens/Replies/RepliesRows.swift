@@ -6,6 +6,7 @@ struct ReplyRow: View {
     let item: WatchReplyItem
     @Environment(AppModel.self) private var model
     @Environment(AppSettings.self) private var settings
+    @Environment(\.isLuminanceReduced) private var dim
 
     private var agent: WatchAgent? { model.agent(item.agentId) }
 
@@ -20,11 +21,11 @@ struct ReplyRow: View {
                             Circle()
                                 .fill(Color.tucanoOrange)
                                 .frame(width: 7, height: 7)
-                                .shadow(color: Color.tucanoOrange.opacity(0.8), radius: 3)
+                                .shadow(color: dim ? .clear : Color.tucanoOrange.opacity(0.8), radius: dim ? 0 : 3)
                         }
                         Text(agent?.name ?? "Agente")
                             .font(.system(size: 12, weight: .heavy, design: .rounded))
-                            .foregroundStyle(tint)
+                            .foregroundStyle(NightInk.text(dim, tint))
                             .lineLimit(1)
                         Spacer(minLength: 0)
                         Text(item.timeText)
@@ -33,12 +34,13 @@ struct ReplyRow: View {
                     }
                     Text(item.lead)
                         .font(.system(size: settings.bigText ? 14 : 12, weight: .semibold, design: .rounded))
-                        .foregroundStyle(item.unread ? Color.white.opacity(0.9) : Color.white.opacity(0.55))
+                        .foregroundStyle(NightInk.text(dim, item.unread ? Color.white.opacity(0.9) : Color.white.opacity(0.55)))
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
+                        .nightPrivate()
                     HStack(spacing: 4) {
-                        if item.routine { tag("Rotina", fill: Color.purple.opacity(0.28), text: Color(red: 0.8, green: 0.71, blue: 1)) }
-                        tag("\(item.minutes) min", fill: Color.white.opacity(0.1), text: Color.white.opacity(0.65))
+                        if item.routine { tag("Rotina", fill: dim ? .clear : Color.purple.opacity(0.28), text: NightInk.text(dim, Color(red: 0.8, green: 0.71, blue: 1))) }
+                        tag("\(item.minutes) min", fill: dim ? .clear : Color.white.opacity(0.1), text: NightInk.text(dim, Color.white.opacity(0.65)))
                     }
                     .padding(.top, 2)
                 }
@@ -65,6 +67,7 @@ struct ReplyRow: View {
 struct CatchUpCard: View {
     let store: RepliesStore
     @Environment(AppModel.self) private var model
+    @Environment(\.isLuminanceReduced) private var dim
 
     var body: some View {
         let unread = store.unreadOldestFirst
@@ -83,7 +86,7 @@ struct CatchUpCard: View {
                 }
                 HStack(spacing: 6) {
                     if model.canSpeak {
-                        ActionButton(title: "Ouvir as \(unread.count)", fill: .tucanoOrange, height: 36) { model.startBriefing() }
+                        ActionButton(title: "Ouvir as \(unread.count)", fill: .tucanoOrange, ember: true, height: 36) { model.startBriefing() }
                     }
                     ActionButton(title: "Ler", fill: model.canSpeak ? nil : .tucanoOrange, height: 36) { model.openReply(oldest) }
                 }
@@ -103,8 +106,8 @@ struct CatchUpCard: View {
                 Spacer(minLength: 0)
             }
             .padding(10)
-            .background(RoundedRectangle(cornerRadius: 20).fill(Color.tucanoGreen.opacity(0.14)))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.tucanoGreen.opacity(0.3), lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: 20).fill(dim ? NightInk.black : Color.tucanoGreen.opacity(0.14)))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(NightInk.line(dim, Color.tucanoGreen.opacity(0.3)), lineWidth: 1))
         }
     }
 
@@ -127,6 +130,7 @@ struct CatchUpCard: View {
 struct AgentFilterStrip: View {
     let store: RepliesStore
     @Environment(AppModel.self) private var model
+    @Environment(\.isLuminanceReduced) private var dim
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -136,7 +140,7 @@ struct AgentFilterStrip: View {
                         .font(.system(size: 12, weight: .heavy, design: .rounded))
                         .padding(.horizontal, 11)
                         .frame(height: 34)
-                        .overlay(Capsule().stroke(Color.tucanoOrange, lineWidth: store.filter == nil ? 2 : 0))
+                        .overlay(Capsule().stroke(NightInk.line(dim, Color.tucanoOrange, 0.6), lineWidth: store.filter == nil ? 2 : 0))
                         .opacity(store.filter == nil ? 1 : 0.5)
                         .contentShape(Capsule())
                         .tucanoGlass()
@@ -157,12 +161,12 @@ struct AgentFilterStrip: View {
         return Button { choose(selected ? nil : agent.id) } label: {
             AvatarView(definition: agent.avatar, color: agent.tint, state: .done, mood: .happy, size: 30)
                 .frame(width: 34, height: 34)
-                .overlay(Circle().stroke(agent.tint, lineWidth: selected ? 2 : 0))
+                .overlay(Circle().stroke(NightInk.line(dim, agent.tint, 0.6), lineWidth: selected ? 2 : 0))
                 .overlay(alignment: .topTrailing) {
                     if count > 0 {
                         Text("\(count)")
                             .font(.system(size: 9, weight: .black, design: .rounded))
-                            .foregroundStyle(Color(red: 0.16, green: 0.07, blue: 0.01))
+                            .foregroundStyle(dim ? NightInk.black : Color(red: 0.16, green: 0.07, blue: 0.01))
                             .padding(.horizontal, 4)
                             .frame(minWidth: 15, minHeight: 15)
                             .background(Capsule().fill(Color.tucanoOrange))

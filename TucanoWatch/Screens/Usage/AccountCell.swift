@@ -7,6 +7,7 @@ struct AccountCell: View {
     let drawn: Double
     let isSpare: Bool
     let action: () -> Void
+    @Environment(\.isLuminanceReduced) private var dim
 
     var body: some View {
         let window = login.window(minutes: length)
@@ -28,8 +29,13 @@ struct AccountCell: View {
             .padding(.vertical, 3)
             .background(
                 RoundedRectangle(cornerRadius: 12)
-                    .fill(Color.tucanoGreen.opacity(isSpare ? 0.2 : 0))
+                    .fill(dim ? Color.clear : Color.tucanoGreen.opacity(isSpare ? 0.2 : 0))
             )
+            .overlay {
+                if dim && isSpare {
+                    RoundedRectangle(cornerRadius: 12).stroke(NightInk.moon.opacity(0.17), lineWidth: 0.8)
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

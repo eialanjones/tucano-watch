@@ -38,6 +38,7 @@ struct ConfirmView: View {
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .nightPrivate()
                     .minimumScaleFactor(0.7)
                 ZStack {
                     CountdownRing(tint: tint, lineWidth: 4)
@@ -72,14 +73,15 @@ struct SuccessView: View {
     @Environment(AppModel.self) private var model
     /// Set when the screen shows, so the fireflies rise right then.
     @State private var burst: Date?
+    @Environment(\.isLuminanceReduced) private var dim
 
     var body: some View {
         ZStack {
-            ForestBackground(scene: ForestScene(light: .tucanoGreen, burst: burst))
+            ForestBackground(scene: ForestScene(light: dim ? nil : .tucanoGreen, burst: dim ? nil : burst))
             VStack(spacing: 8) {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 54))
-                    .foregroundStyle(Color.tucanoGreen)
+                    .foregroundStyle(dim ? NightInk.moon.opacity(0.9) : Color.tucanoGreen)
                     .symbolEffect(.bounce)
                 Text(text)
                     .font(.system(size: 17, weight: .bold, design: .rounded))

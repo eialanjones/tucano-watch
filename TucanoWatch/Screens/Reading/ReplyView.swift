@@ -7,6 +7,7 @@ struct ReplyView: View {
     @Environment(AppModel.self) private var model
     @Environment(AppSettings.self) private var settings
     @Environment(SpeechPlayer.self) private var speech
+    @Environment(\.isLuminanceReduced) private var dim
     @State private var loader = ReplyLoader()
     @State private var position = ScrollPosition()
     @State private var metrics = ScrollMetrics()
@@ -73,10 +74,12 @@ struct ReplyView: View {
                         .minimumScaleFactor(0.7)
                 }
                 .padding(.leading, 44) // beside the back button, not under it
-                Text(Inline.styled(reply.lead))
+                Text(Inline.styled(reply.lead, dim: dim))
                     .font(.system(size: size + 4, weight: .bold, design: .rounded))
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .nightPrivate()
                 BlockList(blocks: rest(of: reply), size: size)
+                    .nightPrivate()
                 NextReplyCard(replyId: reply.id)
                 Color.clear.frame(height: 78)
             }

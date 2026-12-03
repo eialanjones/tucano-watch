@@ -5,6 +5,7 @@ import SwiftUI
 struct ReplyToast: View {
     let item: WatchReplyItem
     @Environment(AppModel.self) private var model
+    @Environment(\.isLuminanceReduced) private var dim
 
     var body: some View {
         let agent = model.agent(item.agentId)
@@ -19,6 +20,7 @@ struct ReplyToast: View {
                     .font(.system(size: 11, weight: .semibold, design: .rounded))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .nightPrivate()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Button {
@@ -26,10 +28,11 @@ struct ReplyToast: View {
             } label: {
                 Text("Ler")
                     .font(.system(size: 12, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(dim ? NightInk.ember : Color.white)
                     .padding(.horizontal, 12)
                     .frame(height: 30)
-                    .background(Capsule().fill(Color.tucanoOrange))
+                    .background(Capsule().fill(dim ? NightInk.black : Color.tucanoOrange))
+                    .overlay { if dim { Capsule().stroke(NightInk.ember, lineWidth: 1) } }
                     .contentShape(Capsule())
             }
             .buttonStyle(.plain)

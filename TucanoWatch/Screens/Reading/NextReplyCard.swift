@@ -5,6 +5,7 @@ import SwiftUI
 struct NextReplyCard: View {
     let replyId: String
     @Environment(AppModel.self) private var model
+    @Environment(\.isLuminanceReduced) private var dim
 
     private var store: RepliesStore { model.replies }
 
@@ -14,10 +15,10 @@ struct NextReplyCard: View {
         } else if !store.openedUnread.isEmpty {
             Text("Você leu todas as novas")
                 .font(.system(size: 12, weight: .bold, design: .rounded))
-                .foregroundStyle(Color.tucanoGreen)
+                .foregroundStyle(NightInk.text(dim, Color.tucanoGreen))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
-                .background(RoundedRectangle(cornerRadius: 16).fill(Color.tucanoGreen.opacity(0.14)))
+                .background(RoundedRectangle(cornerRadius: 16).fill(dim ? NightInk.black : Color.tucanoGreen.opacity(0.14)))
                 .padding(.top, 8)
         }
     }
@@ -39,6 +40,7 @@ struct NextReplyCard: View {
                 .font(.system(size: 12, weight: .semibold, design: .rounded))
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
+                .nightPrivate()
             ActionButton(title: "Próxima", fill: .tucanoOrange, height: 36) { model.openReply(next) }
         }
         .padding(10)

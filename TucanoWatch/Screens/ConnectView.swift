@@ -57,6 +57,8 @@ struct ConnectView: View {
                     attempt += 1
                 }
             }
+            .nightInkRoot()
+            .debugWristDown()
         }
         .task(id: attempt) { await model.pair() }
     }

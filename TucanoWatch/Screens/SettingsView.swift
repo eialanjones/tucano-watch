@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(SpeechPlayer.self) private var speech
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isLuminanceReduced) private var dim
     @State private var testMessage: String?
     @State private var confirmingUnpair = false
 
@@ -20,6 +21,7 @@ struct SettingsView: View {
                 Section("Voz") {
                     Toggle("Ler respostas em voz alta", isOn: $settings.voiceOn)
                         .disabled(!serverVoice)
+                        .tint(dim ? NightInk.moon.opacity(0.6) : nil)
                     status
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Quando ler")
@@ -76,7 +78,7 @@ struct SettingsView: View {
     private func statusRow(_ text: String, ok: Bool) -> some View {
         Text(text)
             .font(.system(size: 13, weight: .medium, design: .rounded))
-            .foregroundStyle(ok ? Color.tucanoGreen : Color.tucanoOrange)
+            .foregroundStyle(dim ? NightInk.moon.opacity(0.8) : (ok ? Color.tucanoGreen : Color.tucanoOrange))
             .lineLimit(2)
     }
 
@@ -96,6 +98,7 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .tint(dim ? NightInk.moon.opacity(0.6) : nil)
     }
 
     private var testRow: some View {

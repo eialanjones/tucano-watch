@@ -1,10 +1,11 @@
-import Foundation
+import SwiftUI
 
 #if DEBUG
 /// Development-only launch arguments, so screens can be captured in the simulator (which has no touch input
 /// here) using the server's real state. Never compiled into release builds.
 ///   -noPushPrompt          skip the notification permission prompt
 ///   -server <url> -key <k> use a test server for this launch only (nothing is saved)
+///   -wristDown             draw everything in the wrist-down (Always On, "mata ao luar") look
 ///   -hour <0-24>           paint the forest at this hour (ForestPalette reads it)
 ///   -screen <name>         after the first refresh open: home, replies, briefing, today, pace, queue, approval, question, skill, compose,
 ///                          done / reply / listen (with -replyId <id> [-agentId <id>] [-body <push text>])
@@ -13,11 +14,24 @@ enum DebugLaunch {
 
     static var skipsPushPrompt: Bool { args.contains("-noPushPrompt") }
 
+    static var forcesWristDown: Bool { args.contains("-wristDown") }
+
     static var screenName: String? { value("-screen") }
 
     static func value(_ flag: String) -> String? {
         guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
         return args[i + 1]
+    }
+}
+
+extension View {
+    /// Forces the wrist-down look when launched with `-wristDown`. Apply outside `nightInkRoot()`.
+    @ViewBuilder func debugWristDown() -> some View {
+        if DebugLaunch.forcesWristDown {
+            environment(\.isLuminanceReduced, true)
+        } else {
+            self
+        }
     }
 }
 
@@ -47,5 +61,9 @@ extension AppModel {
         default: screen = .home
         }
     }
+}
+#else
+extension View {
+    func debugWristDown() -> some View { self }
 }
 #endif

@@ -44,7 +44,7 @@ struct Tuca: View {
                             time: still ? 0 : timeline.date.timeIntervalSinceReferenceDate,
                             since: still ? 99 : timeline.date.timeIntervalSinceReferenceDate - modeStart,
                             still: still,
-                            outline: isLuminanceReduced,
+                            night: isLuminanceReduced,
                             halo: halo,
                             eye: target)
                             .animation(still ? nil : .easeOut(duration: 0.15), value: target)
@@ -115,7 +115,8 @@ private struct TucaPose: Sendable {
     var level = 0.0
     var rings = false
     var zzs = false
-    var outline = false
+    var night = false
+    var waiting = false
     var still = false
     var time = 0.0
     var halo = Color.clear
@@ -127,7 +128,7 @@ private struct TucaFigure: View, Animatable {
     let time: Double
     let since: Double
     let still: Bool
-    let outline: Bool
+    let night: Bool
     let halo: Color
     var eye: TucaEyeState
 
@@ -155,7 +156,8 @@ private struct TucaFigure: View, Animatable {
         let t = time, k = since
         var p = TucaPose()
         p.still = still
-        p.outline = outline
+        p.night = night
+        p.waiting = mode == .waiting
         p.time = t
         p.halo = halo
         var blinks = !still
@@ -233,16 +235,9 @@ private extension TucaPose {
         let lower = G.lowerBeak()
         let pupilDot = G.circle(pupil, CGFloat(pupilRadius))
 
-        if outline {
-            let line = StrokeStyle(lineWidth: 2.2, lineJoin: .round)
-            g.stroke(disc, with: .color(.white.opacity(0.3)), style: line)
-            var c = g
-            c.clip(to: disc)
-            c.stroke(head, with: .color(.white.opacity(0.38)), style: line)
-            c.stroke(G.circle(eyeC, G.eyeRadius), with: .color(.white.opacity(0.55)), style: line)
-            c.fill(pupilDot, with: .color(.white.opacity(0.5)))
-            c.stroke(upper, with: .color(G.orange.opacity(0.75)), style: line)
-            c.stroke(lower, with: .color(G.orange.opacity(0.5)), style: line)
+        if night {
+            TucaNight.draw(in: &g, scale: scale, rotation: rotation, hop: hop,
+                           waiting: waiting, pupil: pupil, pupilRadius: pupilRadius)
             return
         }
 

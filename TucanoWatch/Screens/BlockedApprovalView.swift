@@ -4,6 +4,7 @@ import SwiftUI
 struct BlockedApprovalView: View {
     let approval: PendingApproval
     @Environment(AppModel.self) private var model
+    @Environment(\.isLuminanceReduced) private var dim
 
     private var agent: WatchAgent? { model.agent(approval.agentId) }
 
@@ -19,10 +20,12 @@ struct BlockedApprovalView: View {
                         .font(.system(size: 11, weight: .bold, design: .rounded))
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
-                        .background(Capsule().fill(tint.opacity(0.25)))
+                        .background(Capsule().fill(dim ? Color.clear : tint.opacity(0.25)))
+                        .overlay { if dim { Capsule().strokeBorder(NightInk.moon.opacity(0.17), lineWidth: 1) } }
                     Text(approval.title)
                         .font(.system(size: 16, weight: .bold, design: .rounded))
                         .multilineTextAlignment(.center)
+                        .nightPrivate()
                     Text(isKey ? "Esta chave só pode ser colocada no iPhone ou no computador." : "Esta conta só pode ser ligada no iPhone ou no computador.")
                         .font(.system(size: 12, design: .rounded))
                         .foregroundStyle(.secondary)

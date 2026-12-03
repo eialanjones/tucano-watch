@@ -7,6 +7,7 @@ struct ReadAloudView: View {
     @Environment(AppModel.self) private var model
     @Environment(AppSettings.self) private var settings
     @Environment(SpeechPlayer.self) private var speech
+    @Environment(\.isLuminanceReduced) private var dim
     @State private var loader = ReplyLoader()
 
     private var agent: WatchAgent? { model.agent(payload.agentId) }
@@ -165,6 +166,7 @@ struct ReadAloudView: View {
                 .multilineTextAlignment(.center)
                 .lineLimit(4)
                 .frame(maxWidth: .infinity, minHeight: 72)
+                .nightPrivate()
                 .animation(.easeOut(duration: 0.2), value: lit / (settings.bigText ? 8 : 13))
         }
     }
@@ -179,7 +181,11 @@ struct ReadAloudView: View {
         var out = AttributedString(from > 0 ? "… " : "")
         for i in from..<to {
             var word = AttributedString(words[i] + " ")
-            word.foregroundColor = i < lit ? Color.white : (i == lit ? tint : Color.white.opacity(0.4))
+            if dim {
+                word.foregroundColor = NightInk.moon.opacity(i > lit ? 0.4 : 0.8)
+            } else {
+                word.foregroundColor = i < lit ? Color.white : (i == lit ? tint : Color.white.opacity(0.4))
+            }
             out += word
         }
         if to < words.count { out += AttributedString("…") }
@@ -194,12 +200,12 @@ struct ReadAloudView: View {
                 HStack(spacing: 3) {
                     ForEach(0..<count, id: \.self) { i in
                         Capsule()
-                            .fill(i == speech.partIndex ? tint : tint.opacity(i < speech.partIndex ? 0.6 : 0.2))
+                            .fill(dim ? NightInk.moon.opacity(i == speech.partIndex ? 0.8 : (i < speech.partIndex ? 0.5 : 0.17)) : (i == speech.partIndex ? tint : tint.opacity(i < speech.partIndex ? 0.6 : 0.2)))
                             .frame(height: 4)
                     }
                 }
             } else {
-                ProgressView(value: Double(speech.partIndex + 1), total: Double(count)).tint(tint)
+                ProgressView(value: Double(speech.partIndex + 1), total: Double(count)).tint(dim ? NightInk.moon : tint)
             }
         }
     }
@@ -233,7 +239,7 @@ struct Ripples: View {
                 ForEach(0..<3, id: \.self) { i in
                     let p = active ? ((t / 2.4) + Double(i) / 3).truncatingRemainder(dividingBy: 1) : 0
                     Circle()
-                        .stroke(tint.opacity(active ? (1 - p) * 0.45 : 0), lineWidth: 2)
+                        .stroke(dim ? NightInk.moon.opacity(active ? 0.5 : 0) : tint.opacity(active ? (1 - p) * 0.45 : 0), lineWidth: dim ? 1 : 2)
                         .scaleEffect(0.6 + p * 0.5)
                 }
             }

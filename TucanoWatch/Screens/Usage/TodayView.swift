@@ -22,7 +22,7 @@ struct TodayView: View {
         .onChange(of: model.homePage, initial: true) { sync() }
         .onChange(of: model.usage != nil) { sync() }
         .sheet(isPresented: $showDetail) {
-            if let day = model.usage?.day { TodayDetailView(day: day) }
+            if let day = model.usage?.day { TodayDetailView(day: day).nightInkRoot().debugWristDown() }
         }
     }
 
@@ -55,7 +55,7 @@ struct TodayView: View {
             DonutRing(slices: Self.slices(day), lineWidth: 12, progress: progress)
             // Solid disc so stars and leaves never pass behind the number.
             Circle()
-                .fill(discColor.opacity(0.94))
+                .fill(isLuminanceReduced ? NightInk.black : discColor.opacity(0.94))
                 .frame(width: ringSize - 24 - 4, height: ringSize - 24 - 4)
             VStack(spacing: 0) {
                 if day.total > 0 {
@@ -103,7 +103,7 @@ struct TodayView: View {
         let line = UsageFormat.comparison(total: day.total, sameHourYesterday: day.sameHourYesterday)
         return Group {
             if let lead = line.lead {
-                Text("\(Text(lead).foregroundStyle(Color.tucanoOrange))\(line.rest)")
+                Text("\(Text(lead).foregroundStyle(isLuminanceReduced ? NightInk.moon.opacity(0.95) : Color.tucanoOrange))\(line.rest)")
             } else {
                 Text(line.rest)
             }

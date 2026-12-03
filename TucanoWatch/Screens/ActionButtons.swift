@@ -5,9 +5,18 @@ import SwiftUI
 struct ActionButton: View {
     let title: String
     var fill: Color?
+    /// The one thing waiting on the person: keeps the orange ink in the wrist-down look.
+    var ember = false
     var busy = false
     var height: CGFloat = 40
     let action: () -> Void
+
+    @Environment(\.isLuminanceReduced) private var dim
+
+    private var night: Bool { dim && fill != nil }
+    private var nightInk: Color { ember ? NightInk.ember : NightInk.moon.opacity(0.8) }
+    /// Ink for the glass (no fill) variant: bright when up, moon when the wrist is down.
+    private var plainInk: Color { dim ? NightInk.moon.opacity(0.8) : Color.primary }
 
     var body: some View {
         Button {
@@ -16,17 +25,28 @@ struct ActionButton: View {
         } label: {
             Group {
                 if busy {
-                    ProgressView().tint(fill == nil ? Color.primary : Color.white)
+                    ProgressView().tint(night ? nightInk : fill == nil ? plainInk : Color.white)
                 } else {
                     Text(title)
                         .font(.system(size: 13, weight: .bold, design: .rounded))
-                        .foregroundStyle(fill == nil ? Color.primary : Color.white)
+                        .foregroundStyle(night ? nightInk : fill == nil ? plainInk : Color.white)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: height)
-            .background { if let fill { Capsule().fill(fill) } }
+            .background {
+                if night {
+                    Capsule().fill(NightInk.black)
+                } else if let fill {
+                    Capsule().fill(fill)
+                }
+            }
+            .overlay {
+                if night {
+                    Capsule().stroke(ember ? NightInk.ember.opacity(0.9) : NightInk.moon.opacity(0.17), lineWidth: ember ? 1 : 0.8)
+                }
+            }
             .contentShape(Capsule())
             .modifier(GlassIfPlain(plain: fill == nil))
         }

@@ -86,7 +86,8 @@ struct AvatarView: View {
             time: date.timeIntervalSince(AvatarMotion.epoch),
             size: size,
             still: still,
-            hollow: definition == nil
+            hollow: definition == nil,
+            night: isLuminanceReduced
         )
         return Canvas { context, canvasSize in
             painter.draw(&context, canvas: canvasSize)

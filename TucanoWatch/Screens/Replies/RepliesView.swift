@@ -4,6 +4,7 @@ import SwiftUI
 struct RepliesView: View {
     @Environment(AppModel.self) private var model
     @State private var confirmAll = false
+    @Environment(\.isLuminanceReduced) private var dim
 
     private var store: RepliesStore { model.replies }
 
@@ -133,7 +134,7 @@ struct RepliesView: View {
             .padding(.vertical, 4)
             .listRowBackground(
                 RoundedRectangle(cornerRadius: 18)
-                    .fill(Color.white.opacity(item.unread ? 0.1 : 0.05))
+                    .fill(dim ? Color.clear : Color.white.opacity(item.unread ? 0.1 : 0.05))
                     .padding(.vertical, 2)
             )
             .listRowInsets(EdgeInsets(top: 2, leading: 8, bottom: 2, trailing: 8))
@@ -143,7 +144,7 @@ struct RepliesView: View {
                         Haptics.click()
                         model.markReplyRead(item.id)
                     }
-                    .tint(.blue)
+                    .tint(dim ? NightInk.moon.opacity(0.3) : Color.blue)
                 }
             }
     }

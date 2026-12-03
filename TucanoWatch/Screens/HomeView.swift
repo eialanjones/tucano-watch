@@ -43,7 +43,7 @@ struct HomeView: View {
             .ignoresSafeArea(edges: .bottom)
         }
         .containerBackground(.clear, for: .tabView)
-        .sheet(isPresented: $settingsOpen) { SettingsView() }
+        .sheet(isPresented: $settingsOpen) { SettingsView().nightInkRoot().debugWristDown() }
         .task(id: model.lastDelivery?.at) { await celebrateDelivery() }
     }
 
@@ -76,10 +76,12 @@ struct HomeView: View {
                         .font(.system(size: 12, weight: .semibold, design: .rounded))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
+                        .foregroundStyle(dim ? NightInk.ember : Color.primary)
                 }
                 .padding(.horizontal, 10)
                 .frame(height: 34)
                 .tucanoGlass()
+                .overlay { if dim { Capsule().stroke(NightInk.ember, lineWidth: 1) } }
             }
             .buttonStyle(.plain)
         } else if unread > 0 {
@@ -183,9 +185,9 @@ struct HomeView: View {
         let x = u * u * from.x + 2 * u * e * control.x + e * e * to.x
         let y = u * u * from.y + 2 * u * e * control.y + e * e * to.y
         return Circle()
-            .fill(Color(hex: "#f1ece2"))
+            .fill(dim ? NightInk.moon : Color(hex: "#f1ece2"))
             .frame(width: 7, height: 7)
-            .shadow(color: Color(hex: "#ff8a3d"), radius: 4)
+            .shadow(color: dim ? .clear : Color(hex: "#ff8a3d"), radius: dim ? 0 : 4)
             .opacity(sin(.pi * q))
             .offset(x: x, y: y)
     }
@@ -234,7 +236,7 @@ struct HomeView: View {
         } label: {
             VStack(spacing: 3) {
                 if unread > 0 {
-                    Circle().fill(Color.tucanoOrange).frame(width: 6, height: 6)
+                    Circle().fill(dim && !model.pending.isEmpty ? NightInk.moon.opacity(0.44) : Color.tucanoOrange).frame(width: 6, height: 6)
                 }
                 Image(systemName: "chevron.compact.left")
                     .font(.system(size: 11, weight: .bold))
@@ -266,7 +268,7 @@ struct HomeView: View {
                     .foregroundStyle(.secondary)
             }
             HStack(spacing: 0) {
-                ForEach(Array(colors.enumerated()), id: \.offset) { Rectangle().fill($0.element) }
+                ForEach(Array(colors.enumerated()), id: \.offset) { Rectangle().fill(NightInk.line(dim, $0.element, 0.26)) }
             }
             .frame(width: 40, height: 3)
             .clipShape(Capsule())
