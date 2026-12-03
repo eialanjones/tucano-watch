@@ -98,9 +98,9 @@ struct BriefingView: View {
 
     private var ending: some View {
         let count = queue.count
-        // Scrolls, so the buttons stay reachable on small watches with the two lines of text.
-        return ScrollView {
-          VStack(spacing: 6) {
+        // The words in the middle, the two ways out pinned to the bottom like every other screen.
+        return VStack(spacing: 6) {
+            Spacer(minLength: 0)
             AvatarView(definition: model.tuca?.avatar, color: model.tuca?.tint ?? .tucanoGreen, state: .done, mood: .happy, size: 52)
             Text("Tudo em dia")
                 .font(.system(size: 17, weight: .bold, design: .rounded))
@@ -111,15 +111,18 @@ struct BriefingView: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true) // two full lines, never "novas...."
-            ActionButton(title: "Ok", fill: .tucanoOrange) { Haptics.success(); leave() }
-                .handGestureShortcut(.primaryAction)
-                .padding(.top, 4)
-            ActionButton(title: "Responder a alguém") { model.startListening(.command(agentId: nil)) }
-          }
-          .padding(.horizontal, 8)
-          .padding(.top, 22)
-          .padding(.bottom, 8)
-          .frame(maxWidth: .infinity)
+            Spacer(minLength: 0)
+            // Room for the dock, so the text never sits under the buttons.
+            Color.clear.frame(height: 50)
+        }
+        .padding(.horizontal, 8)
+        .frame(maxWidth: .infinity)
+        .bottomDock {
+            HStack(spacing: 6) {
+                ActionButton(title: "Ok", fill: .tucanoOrange) { Haptics.success(); leave() }
+                    .handGestureShortcut(.primaryAction)
+                ActionButton(title: "Responder") { model.startListening(.command(agentId: nil)) }
+            }
         }
     }
 

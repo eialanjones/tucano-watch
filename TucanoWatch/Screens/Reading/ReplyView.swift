@@ -31,8 +31,9 @@ struct ReplyView: View {
                 .allowsHitTesting(!reading)
                 .animation(.easeOut(duration: 0.2), value: reading)
         }
+        // Only once the reply is here: while loading or on an error there is no dark band at the bottom.
         .overlay(alignment: .bottom) {
-            if let reply = loader.reply { dock(reply) }
+            if let reply = loader.reply { Color.clear.bottomDock { dock(reply) } }
         }
         .task { await load() }
     }
@@ -77,7 +78,7 @@ struct ReplyView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 BlockList(blocks: rest(of: reply), size: size)
                 NextReplyCard(replyId: reply.id)
-                Color.clear.frame(height: 70)
+                Color.clear.frame(height: 78)
             }
             .padding(.horizontal, 8)
             .padding(.top, 34)
@@ -136,12 +137,6 @@ struct ReplyView: View {
                 model.startListening(.command(agentId: reply.agentId ?? payload.agentId))
             }
         }
-        .padding(.horizontal, 4)
-        .padding(.top, 18)
-        .padding(.bottom, 2)
-        // Pinned to the bottom edge over a fade, so the words never run under the buttons.
-        .background(LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .top, endPoint: .center))
-        .ignoresSafeArea(edges: .bottom)
     }
 
     // MARK: Text

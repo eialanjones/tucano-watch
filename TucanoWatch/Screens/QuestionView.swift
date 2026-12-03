@@ -50,16 +50,16 @@ struct QuestionView: View {
                         .disabled(picked.isEmpty || model.busy)
                         .opacity(picked.isEmpty ? 0.4 : 1)
                     }
+                    Color.clear.frame(height: 64) // room above the pinned mic
                 }
                 .padding(.horizontal, 4)
             }
         }
-        .safeAreaInset(edge: .bottom) {
+        .bottomDock {
             MicPill(title: "Fale a resposta") {
                 model.startListening(.answer(questionId: question.id))
             }
             .disabled(model.busy)
-            .padding(.horizontal, 4)
         }
     }
 

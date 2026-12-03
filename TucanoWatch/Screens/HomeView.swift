@@ -7,7 +7,9 @@ struct HomeView: View {
     @Environment(\.isLuminanceReduced) private var dim
     @State private var settingsOpen = false
 
-    private let orbSize: CGFloat = 104
+    /// A little smaller while a pill is up, so the pill can sit below the system clock and everything still fits.
+    private var orbSize: CGFloat { compact ? (hasPill ? 68 : 84) : (hasPill ? 92 : 104) }
+    private var hasPill: Bool { !model.pending.isEmpty || unread > 0 }
 
     /// 41/42 mm watches: the orbiters sit closer so they stay inside the screen.
     private var compact: Bool { WKInterfaceDevice.current().screenBounds.width < 190 }
@@ -16,7 +18,8 @@ struct HomeView: View {
         ZStack {
             TintedBackground(tint: .tucanoOrange, tint2: .auroraFallback)
             VStack(spacing: 0) {
-                pill
+                // Below the system clock, which otherwise sits on top of the pill's right end.
+                pill.padding(.top, ScreenEdges.belowClock)
                 Spacer(minLength: 0)
                 ZStack {
                     orbiters
@@ -30,6 +33,8 @@ struct HomeView: View {
                     .accessibilityLabel("Falar com um agente")
                 }
                 .frame(height: orbSize)
+                .frame(maxWidth: .infinity)
+                .overlay(alignment: .trailing) { repliesCue }
                 Text("Toque e fale")
                     .font(.system(size: 13, weight: .bold, design: .rounded))
                     .padding(.top, 6)
@@ -42,6 +47,9 @@ struct HomeView: View {
                 footer
             }
             .padding(.horizontal, 4)
+            // Reaches the physical bottom edge, so the footer follows the same 10 / 8 rule as the docks.
+            .padding(.bottom, ScreenEdges.bottom)
+            .ignoresSafeArea(edges: .bottom)
         }
         .sheet(isPresented: $settingsOpen) { SettingsView() }
     }
@@ -135,9 +143,33 @@ struct HomeView: View {
                 }
             IconButton(symbol: "gearshape", label: "Ajustes") { settingsOpen = true }
         }
+        .padding(.horizontal, ScreenEdges.side - 4)
     }
 
-    /// A small cue that more lives above: an up chevron over a sliver in the agents' colors.
+    /// Right-edge cue that Respostas lives one swipe to the side; an orange dot marks unread replies.
+    private var repliesCue: some View {
+        Button {
+            Haptics.click()
+            model.homePage = .replies
+        } label: {
+            VStack(spacing: 3) {
+                if unread > 0 {
+                    Circle().fill(Color.tucanoOrange).frame(width: 6, height: 6)
+                }
+                Image(systemName: "chevron.compact.left")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(.secondary)
+            }
+            .frame(width: 14, height: 44)
+            .contentShape(Capsule())
+            .tucanoGlass(Capsule())
+        }
+        .buttonStyle(.plain)
+        .padding(.trailing, 2)
+        .accessibilityLabel(unread > 0 ? "Respostas, \(unread) novas" : "Respostas")
+    }
+
+    /// A small cue that the consumption lives above: an up chevron over a sliver in the agents' colors.
     private var usageHint: some View {
         let colors: [Color] = {
             if let agents = model.usage?.day.agents, !agents.isEmpty { return agents.prefix(5).map { Color(hex: $0.color) } }
@@ -149,13 +181,9 @@ struct HomeView: View {
                 .font(.system(size: 9, weight: .bold))
                 .foregroundStyle(.secondary)
             if !compact {
-                Text(unread > 0 ? "Respostas · \(unread) \(unread == 1 ? "nova" : "novas")" : "Respostas")
+                Text("Consumo")
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
-                    .foregroundStyle(unread > 0 ? Color.tucanoOrange : .secondary)
-            } else if unread > 0 {
-                Text("\(unread)")
-                    .font(.system(size: 9, weight: .bold, design: .rounded))
-                    .foregroundStyle(Color.tucanoOrange)
+                    .foregroundStyle(.secondary)
             }
             HStack(spacing: 0) {
                 ForEach(Array(colors.enumerated()), id: \.offset) { Rectangle().fill($0.element) }
@@ -164,7 +192,7 @@ struct HomeView: View {
             .clipShape(Capsule())
         }
         .frame(height: 14)
-        .accessibilityLabel(unread > 0 ? "Deslize para cima para ver as \(unread) respostas novas" : "Deslize para cima para ver as respostas")
+        .accessibilityLabel("Deslize para cima para ver o consumo")
     }
 
     private var footerText: String {

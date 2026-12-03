@@ -31,6 +31,7 @@ struct DecisionView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 6)
+                .padding(.bottom, 64) // room above the pinned buttons
             }
             Button {
                 Haptics.click()
@@ -56,8 +57,12 @@ struct DecisionView: View {
             .buttonStyle(.plain)
             .disabled(model.busy)
             .accessibilityLabel("Recusar")
+            // Top-left corner, level with the clock: same distances as the back button.
+            .padding(.leading, ScreenEdges.side)
+            .padding(.top, ScreenEdges.top)
+            .ignoresSafeArea(edges: .top)
         }
-        .safeAreaInset(edge: .bottom) {
+        .bottomDock {
             HStack(spacing: 6) {
                 MicPill(title: "“pode” ou “não”") {
                     model.startListening(.decide(approvalId: approval.id))
@@ -84,7 +89,6 @@ struct DecisionView: View {
                 .handGestureShortcut(.primaryAction)
                 .accessibilityLabel("Aprovar")
             }
-            .padding(.horizontal, 4)
         }
     }
 }

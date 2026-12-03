@@ -21,12 +21,12 @@ struct SkillView: View {
                     changes
                     ActionButton(title: "Ler a skill inteira") { model.screen = .skillBody(skill.id) }
                     later
-                    Color.clear.frame(height: 64) // room above the pinned buttons
+                    Color.clear.frame(height: 78) // room above the pinned buttons
                 }
                 .padding(.horizontal, 6)
             }
         }
-        .overlay(alignment: .bottom) { dock }
+        .bottomDock { dock }
     }
 
     // MARK: Pieces
@@ -134,11 +134,6 @@ struct SkillView: View {
             }
             .handGestureShortcut(.primaryAction)
         }
-        .padding(.horizontal, 4)
-        .padding(.top, 18)
-        .padding(.bottom, 2)
-        .background(LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .top, endPoint: .center))
-        .ignoresSafeArea(edges: .bottom)
     }
 
     private var later: some View {

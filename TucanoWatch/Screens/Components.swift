@@ -49,7 +49,9 @@ struct BackButton: View {
         .buttonStyle(.plain)
         .accessibilityLabel("Voltar")
         // Up in the corner, level with the clock, not below the top safe area in the middle of the screen.
-        .padding(.top, 4)
+        // Callers put it in a topLeading ZStack with no padding, so these are the distances from the physical edges.
+        .padding(.leading, ScreenEdges.side)
+        .padding(.top, ScreenEdges.top)
         .ignoresSafeArea(edges: .top)
     }
 }

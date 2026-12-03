@@ -1,20 +1,29 @@
 import SwiftUI
 
-/// Home plus the two consumption pages, stacked: swipe up (or turn the Digital Crown) to move between them.
+private enum HomeSide: Hashable { case main, replies }
+
+/// Home with the consumption pages stacked under it (swipe up, or turn the Digital Crown), and Respostas one
+/// swipe to the right of Home. `model.homePage` stays the single source of truth for what is on screen.
 struct HomeDeck: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var phase
+    /// The page of the vertical deck to come back to when leaving Respostas (only .start, .today or .pace).
+    @State private var lastVertical: HomePage = .start
 
     var body: some View {
-        @Bindable var model = model
-        TabView(selection: $model.homePage) {
-            HomeView().tag(HomePage.start)
-            RepliesView().tag(HomePage.replies)
-            TodayView().tag(HomePage.today)
-            PaceView().tag(HomePage.pace)
+        TabView(selection: side) {
+            TabView(selection: vertical) {
+                HomeView().tag(HomePage.start)
+                TodayView().tag(HomePage.today)
+                PaceView().tag(HomePage.pace)
+            }
+            .tabViewStyle(.verticalPage)
+            .tag(HomeSide.main)
+            RepliesView().tag(HomeSide.replies)
         }
-        .tabViewStyle(.verticalPage)
+        .tabViewStyle(.page(indexDisplayMode: .never))
         .onChange(of: model.homePage) { _, page in
+            if page != .replies { lastVertical = page }
             switch page {
             case .start: break
             case .replies: Haptics.click()
@@ -47,6 +56,23 @@ struct HomeDeck: View {
         }
         // Coming back from reading a reply lands on the inbox again; the consumption pages go back to Início.
         .onDisappear { if model.homePage != .replies { model.homePage = .start } }
+    }
+
+    private var side: Binding<HomeSide> {
+        Binding(
+            get: { model.homePage == .replies ? .replies : .main },
+            set: { model.homePage = $0 == .replies ? .replies : lastVertical }
+        )
+    }
+
+    private var vertical: Binding<HomePage> {
+        Binding(
+            get: { model.homePage == .replies ? lastVertical : model.homePage },
+            set: { page in
+                lastVertical = page
+                model.homePage = page
+            }
+        )
     }
 
     /// Same over/ok decision as the Ritmo gauge (weekly window, else the 5 h one), not the server's any-window verdict.

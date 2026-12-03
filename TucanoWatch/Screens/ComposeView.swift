@@ -39,34 +39,46 @@ struct ComposeView: View {
                         }
                     }
                     .frame(height: 46)
-                    Text("Para \(selected?.name ?? "Tuca")")
-                        .font(.system(size: 11, design: .rounded))
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                    Button {
-                        send()
-                    } label: {
-                        Group {
-                            if model.busy {
-                                ProgressView()
-                            } else {
-                                Text("Enviar")
-                                    .font(.system(size: 14, weight: .bold, design: .rounded))
-                                    .foregroundStyle(.black)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 40)
-                        .background(Capsule().fill(Color.tucanoOrange))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(trimmed.isEmpty || model.busy)
-                    .opacity(trimmed.isEmpty ? 0.4 : 1)
+                    // Room for the pinned Enviar, so the last line can scroll above it.
+                    Color.clear.frame(height: 56)
                 }
                 .padding(.horizontal, 6)
                 .padding(.top, 32)
             }
             BackButton { model.screen = .home }
         }
+        .bottomDock { sendButton }
+    }
+
+    private var sendButton: some View {
+        Button {
+            send()
+        } label: {
+            Group {
+                if model.busy {
+                    ProgressView()
+                } else {
+                    // Says who it goes to, so the chosen avatar needs no extra line under the row.
+                    Text(sendTitle)
+                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .foregroundStyle(.black)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .padding(.horizontal, 10)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 40)
+            .background(Capsule().fill(Color.tucanoOrange))
+        }
+        .buttonStyle(.plain)
+        .disabled(trimmed.isEmpty || model.busy)
+        .opacity(trimmed.isEmpty ? 0.4 : 1)
+    }
+
+    /// Names who it goes to; a long name would be cut on small watches, so then it is just "Enviar".
+    private var sendTitle: String {
+        let name = selected?.name ?? "Tuca"
+        return name.count > 12 ? "Enviar" : "Enviar para \(name)"
     }
 
     private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
