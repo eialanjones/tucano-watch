@@ -5,7 +5,7 @@ import Foundation
 /// here) using the server's real state. Never compiled into release builds.
 ///   -noPushPrompt          skip the notification permission prompt
 ///   -server <url> -key <k> use a test server for this launch only (nothing is saved)
-///   -screen <name>         after the first refresh open: home, today, pace, queue, approval, question, skill, compose,
+///   -screen <name>         after the first refresh open: home, replies, briefing, today, pace, queue, approval, question, skill, compose,
 ///                          done / reply / listen (with -replyId <id> [-agentId <id>] [-body <push text>])
 enum DebugLaunch {
     private static let args = ProcessInfo.processInfo.arguments
@@ -25,6 +25,8 @@ extension AppModel {
     func applyDebugScreen() {
         guard let name = DebugLaunch.screenName else { return }
         switch name {
+        case "replies": screen = .home; homePage = .replies
+        case "briefing": screen = .briefing
         case "today": screen = .home; homePage = .today
         case "pace": screen = .home; homePage = .pace
         case "queue": screen = .queue

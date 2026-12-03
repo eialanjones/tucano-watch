@@ -13,6 +13,7 @@ struct TucanoWatchApp: App {
                 .environment(model)
                 .environment(settings)
                 .environment(speech)
+                .onOpenURL { model.open(url: $0) }
         }
         WKNotificationScene(controller: NotificationController.self, category: "APPROVE")
         WKNotificationScene(controller: NotificationController.self, category: "OPEN")

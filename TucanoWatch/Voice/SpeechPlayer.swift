@@ -39,6 +39,8 @@ final class SpeechPlayer {
 
     private(set) var phase: Phase = .idle
     private(set) var reply: WatchReply?
+    /// Set while a briefing plays: one short clip per reply, in the order they are read (see SpeechPlayer+Brief).
+    private(set) var briefItems: [WatchReplyItem]?
     private(set) var agentId: String?
     private(set) var partIndex = 0
     private(set) var hasHeadphones = false
@@ -46,12 +48,20 @@ final class SpeechPlayer {
     /// True while the voice sample from Settings is loading or playing.
     private(set) var testing = false
 
+    /// What to read: one reply in full, or a briefing made of one clip per reply.
+    enum Source {
+        case reply(WatchReply, agentId: String?)
+        case brief([WatchReplyItem])
+    }
+
     private struct Config {
         let api: API
         let speed: Double
         let own: Bool
     }
 
+    /// Called with a briefing item's id once its clip finished or was skipped forward.
+    @ObservationIgnored var briefRead: (@MainActor (String) -> Void)?
     @ObservationIgnored private var config: Config?
     @ObservationIgnored private var player: AVAudioPlayer?
     @ObservationIgnored private var fetches: [Int: Task<Data, Error>] = [:]
@@ -76,7 +86,7 @@ final class SpeechPlayer {
 
     // MARK: Reading state
 
-    var partCount: Int { reply?.parts.count ?? 0 }
+    var partCount: Int { briefItems?.count ?? reply?.parts.count ?? 0 }
     var isActive: Bool { phase == .loading || phase == .playing || phase == .paused }
 
     /// How far into the current part the audio is, in media time, and how long the part lasts.
@@ -110,22 +120,31 @@ final class SpeechPlayer {
     func start(_ reply: WatchReply, agentId: String?, api: API, speed: Double, own: Bool, auto: Bool) {
         // Its own task: leaving the screen that asked must not cut the audio session setup short.
         Task { [weak self] in
-            await self?.launch(reply, agentId: agentId, api: api, speed: speed, own: own, auto: auto)
+            await self?.launch(.reply(reply, agentId: agentId), api: api, speed: speed, own: own, auto: auto)
         }
     }
 
-    private func launch(_ reply: WatchReply, agentId: String?, api: API, speed: Double, own: Bool, auto: Bool) async {
+    /// The one entry point for a reading: a reply or a briefing share the headphone check, the audio session,
+    /// the remote commands and the prefetching.
+    func launch(_ source: Source, api: API, speed: Double, own: Bool, auto: Bool) async {
         stop()
         let gen = generation
         refreshRoute()
-        if auto {
-            autoRead.insert(reply.id)
-            guard hasHeadphones, !reply.parts.isEmpty else { return }
+        switch source {
+        case .reply(let reply, let agentId):
+            if auto {
+                autoRead.insert(reply.id)
+                guard hasHeadphones, !reply.parts.isEmpty else { return }
+            }
+            self.reply = reply
+            self.agentId = agentId
+            briefRead = nil
+        case .brief(let items):
+            briefItems = items
+            agentId = items.first?.agentId
         }
-        self.reply = reply
-        self.agentId = agentId
         partIndex = 0
-        guard !reply.parts.isEmpty else { phase = .finished; return }
+        guard partCount > 0 else { phase = .finished; return }
         config = Config(api: api, speed: speed, own: own)
         phase = .loading
         if hasHeadphones { prefetch(0) }
@@ -164,6 +183,7 @@ final class SpeechPlayer {
         fetches = [:]
         phase = .idle
         reply = nil
+        briefItems = nil
         agentId = nil
         config = nil
         testing = false
@@ -177,9 +197,13 @@ final class SpeechPlayer {
     /// Replays the part that failed, for the "Tentar de novo" button. When the session or the headphones are
     /// gone, it starts again through `start`, the same entry point as the first play, so the headphone check runs.
     func retryCurrent() {
-        guard let reply, let config else { return }
+        guard let config else { return }
         if !sessionActive {
-            start(reply, agentId: agentId, api: config.api, speed: config.speed, own: config.own, auto: false)
+            if let items = briefItems {
+                startBrief(items, api: config.api, speed: config.speed, own: config.own, onRead: briefRead)
+            } else if let reply {
+                start(reply, agentId: agentId, api: config.api, speed: config.speed, own: config.own, auto: false)
+            }
             return
         }
         playPart(partIndex)
@@ -203,6 +227,8 @@ final class SpeechPlayer {
 
     func next() {
         guard isActive else { return }
+        // A briefing clip that ended, or that the person skipped, counts as heard.
+        if let items = briefItems, items.indices.contains(partIndex) { briefRead?(items[partIndex].id) }
         if partIndex + 1 < partCount { playPart(partIndex + 1) } else { complete() }
     }
 
@@ -249,7 +275,7 @@ final class SpeechPlayer {
     // MARK: Parts
 
     private func playPart(_ index: Int) {
-        guard reply != nil, index >= 0, index < partCount else { return }
+        guard reply != nil || briefItems != nil, index >= 0, index < partCount else { return }
         generation &+= 1
         let gen = generation
         player?.stop()
@@ -319,6 +345,12 @@ final class SpeechPlayer {
 
     private func fetchTask(_ index: Int) -> Task<Data, Error> {
         if let task = fetches[index] { return task }
+        if let config, let items = briefItems, items.indices.contains(index) {
+            let id = items[index].id
+            let task = Task { try await config.api.briefSpeech(reply: id, own: config.own) }
+            fetches[index] = task
+            return task
+        }
         guard let config, let id = reply?.id else { return Task { throw APIError.badResponse } }
         let task = Task { try await config.api.speech(reply: id, part: index, own: config.own) }
         fetches[index] = task
@@ -446,6 +478,6 @@ final class SpeechPlayer {
     }
 
     private func updateNowPlaying() {
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = [MPMediaItemPropertyTitle: "Resposta do Tucano"]
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = [MPMediaItemPropertyTitle: briefItems == nil ? "Resposta do Tucano" : "Respostas novas do Tucano"]
     }
 }

@@ -68,6 +68,8 @@ enum Screen: Hashable {
     case skillDone(SkillDonePayload)
     case reply(ReplyPayload)
     case readAloud(ReplyPayload)
+    /// Listening to the start of each new reply, one after the other.
+    case briefing
     case done(DonePayload)
     case decided(DecidedInfo)
     case compose(draft: String, agentId: String?)
@@ -77,7 +79,7 @@ extension Screen {
     /// Screens where a reading aloud may go on. Any other screen ends it.
     var keepsReading: Bool {
         switch self {
-        case .done, .reply, .readAloud: true
+        case .done, .reply, .readAloud, .briefing: true
         default: false
         }
     }

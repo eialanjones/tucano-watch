@@ -220,7 +220,7 @@ struct ReadAloudView: View {
 }
 
 /// Soft rings that spread out from the agent while it speaks. Still when idle or when motion is reduced.
-private struct Ripples: View {
+struct Ripples: View {
     let tint: Color
     let active: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

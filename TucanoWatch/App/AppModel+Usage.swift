@@ -2,7 +2,7 @@ import Foundation
 
 /// The pages of the Home deck, top to bottom.
 enum HomePage: Hashable, Sendable {
-    case start, today, pace
+    case start, replies, today, pace
 }
 
 extension AppModel {

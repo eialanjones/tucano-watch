@@ -35,7 +35,7 @@ struct HomeView: View {
                     .padding(.top, 6)
                 Spacer(minLength: 0)
                 // Hidden on small watches when the "esperando você" pill is up, so the footer never gets pushed off.
-                if !(compact && !model.pending.isEmpty) {
+                if !(compact && (!model.pending.isEmpty || unread > 0)) {
                     usageHint
                         .allowsHitTesting(false)
                 }
@@ -45,6 +45,8 @@ struct HomeView: View {
         }
         .sheet(isPresented: $settingsOpen) { SettingsView() }
     }
+
+    private var unread: Int { model.state?.replies.unread ?? 0 }
 
     @ViewBuilder private var pill: some View {
         let waiting = model.state?.waitingAgents ?? []
@@ -66,7 +68,33 @@ struct HomeView: View {
                 .tucanoGlass()
             }
             .buttonStyle(.plain)
+        } else if unread > 0 {
+            repliesPill
         }
+    }
+
+    /// Takes the pill's place when nothing waits on the person but there are replies they have not seen.
+    private var repliesPill: some View {
+        Button {
+            Haptics.click()
+            model.homePage = .replies
+        } label: {
+            HStack(spacing: 6) {
+                HStack(spacing: -8) {
+                    ForEach(Array(model.unreadReplyAgents.prefix(3))) { agent in
+                        AvatarView(definition: agent.avatar, color: agent.tint, state: .done, mood: .happy, size: 22)
+                    }
+                }
+                Text(unread == 1 ? "1 resposta nova" : "\(unread) respostas novas")
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 34)
+            .tucanoGlass()
+        }
+        .buttonStyle(.plain)
     }
 
     @ViewBuilder private var orbiters: some View {
@@ -121,9 +149,13 @@ struct HomeView: View {
                 .font(.system(size: 9, weight: .bold))
                 .foregroundStyle(.secondary)
             if !compact {
-                Text("Consumo")
+                Text(unread > 0 ? "Respostas · \(unread) \(unread == 1 ? "nova" : "novas")" : "Respostas")
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(unread > 0 ? Color.tucanoOrange : .secondary)
+            } else if unread > 0 {
+                Text("\(unread)")
+                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .foregroundStyle(Color.tucanoOrange)
             }
             HStack(spacing: 0) {
                 ForEach(Array(colors.enumerated()), id: \.offset) { Rectangle().fill($0.element) }
@@ -132,7 +164,7 @@ struct HomeView: View {
             .clipShape(Capsule())
         }
         .frame(height: 14)
-        .accessibilityLabel("Deslize para cima para ver o consumo")
+        .accessibilityLabel(unread > 0 ? "Deslize para cima para ver as \(unread) respostas novas" : "Deslize para cima para ver as respostas")
     }
 
     private var footerText: String {

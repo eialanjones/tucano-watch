@@ -61,6 +61,34 @@ struct API: Sendable {
         try await call(request("GET", "/api/watch/replies/\(id)"))
     }
 
+    /// One page of the replies inbox. The first page (no `before`) has every unread one, then the read ones of the
+    /// last 7 days; later pages hold read ones older than `before` (ms since 1970).
+    func replies(before: Double?, agentId: String?) async throws -> WatchReplyPage {
+        var query: [URLQueryItem] = []
+        if let before { query.append(URLQueryItem(name: "before", value: String(Int64(before)))) }
+        if let agentId { query.append(URLQueryItem(name: "agent", value: agentId)) }
+        return try await call(request("GET", "/api/watch/replies", query: query))
+    }
+
+    func markReplyRead(id: String) async throws {
+        let _: OkResponse = try await call(request("POST", "/api/watch/replies/\(id)/read"))
+    }
+
+    /// Marks the replies up to `upTo` (ms since 1970) as read. Returns how many changed.
+    func markAllRepliesRead(upTo: Int64) async throws -> Int {
+        let response: ReadAllRepliesResponse = try await call(request("POST", "/api/watch/replies/read", json: ReadAllRepliesRequest(upTo: upTo)))
+        return response.count ?? 0
+    }
+
+    /// The briefing clip of one reply (the agent's name and the start of the reply), as MP3.
+    func briefSpeech(reply: String, own: Bool) async throws -> Data {
+        let query = [
+            URLQueryItem(name: "reply", value: reply),
+            URLQueryItem(name: "own", value: own ? "1" : "0"),
+        ]
+        return try await bytes(request("GET", "/api/watch/speech/brief", query: query, accept: "audio/mpeg", timeout: 30))
+    }
+
     func skill(id: String) async throws -> SkillBody {
         try await call(request("GET", "/api/watch/skills/\(id)"))
     }

@@ -11,7 +11,7 @@ private struct LossyPendingItem: Decodable {
 
 /// A newer server may send item types this app does not know yet: skip those instead of failing the whole state.
 extension WatchState {
-    private enum Keys: String, CodingKey { case me, agents, pending }
+    private enum Keys: String, CodingKey { case me, agents, pending, replies }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
@@ -23,5 +23,7 @@ extension WatchState {
             if let item = try list.decode(LossyPendingItem.self).item { items.append(item) }
         }
         pending = items
+        // A malformed or missing summary never fails the whole state.
+        replies = (try? c.decodeIfPresent(WatchRepliesSummary.self, forKey: .replies)) ?? .empty
     }
 }

@@ -5,5 +5,6 @@ import WidgetKit
 struct TucanoWidgetBundle: WidgetBundle {
     var body: some Widget {
         PendingWidget()
+        RepliesWidget()
     }
 }

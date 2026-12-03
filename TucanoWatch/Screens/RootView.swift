@@ -16,8 +16,15 @@ struct RootView: View {
                 NoticeBanner(text: notice)
             }
         }
+        .overlay(alignment: .top) {
+            if let toast = model.replyToast {
+                ReplyToast(item: toast)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
         .animation(.smooth(duration: 0.25), value: model.screen)
         .animation(.smooth, value: model.notice)
+        .animation(.spring(duration: 0.45, bounce: 0.25), value: model.replyToast?.id)
         .onChange(of: model.screen) { _, new in
             // A reading aloud only goes on over the screens about that reply.
             if !new.keepsReading { speech.stop() }
@@ -53,6 +60,7 @@ struct RootView: View {
         case .skillDone(let payload): SkillDoneView(payload: payload)
         case .reply(let payload): ReplyView(payload: payload)
         case .readAloud(let payload): ReadAloudView(payload: payload)
+        case .briefing: BriefingView()
         case .done(let payload): DoneView(payload: payload)
         case .decided(let info): DecidedView(info: info)
         case .compose(let draft, let agentId): ComposeView(draft: draft, agentId: agentId)

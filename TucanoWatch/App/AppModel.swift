@@ -19,6 +19,11 @@ final class AppModel {
     var usageLoading = false
     var homePage: HomePage = .start
     let pairing = Pairing()
+    // Replies inbox, its toast and what the toast last saw (see AppModel+Replies).
+    let replies = RepliesStore()
+    var replyToast: WatchReplyItem?
+    @ObservationIgnored var replyToastTask: Task<Void, Never>?
+    @ObservationIgnored var lastLatestReply: (id: String?, at: Double)?
 
     var serverURLString: String {
         didSet { UserDefaults.standard.set(serverURLString, forKey: Self.serverKey) }
@@ -148,6 +153,7 @@ final class AppModel {
                 WidgetCenter.shared.reloadAllTimelines()
             }
             if screen == .offline { screen = .home }
+            noticeNewReply(visible.replies)
             reconcileScreen()
             #if DEBUG
             if !debugScreenApplied { debugScreenApplied = true; applyDebugScreen() }
@@ -170,7 +176,7 @@ final class AppModel {
     private func hidingSettled(in fresh: WatchState) -> WatchState {
         settledIDs.formIntersection(Set(fresh.pending.map(\.id)))
         let pending = fresh.pending.filter { !settledIDs.contains($0.id) }
-        return WatchState(me: fresh.me, agents: fresh.agents, pending: pending)
+        return WatchState(me: fresh.me, agents: fresh.agents, pending: pending, replies: fresh.replies)
     }
 
     /// Leaves a decision/question screen whose item was resolved somewhere else.
@@ -221,6 +227,10 @@ final class AppModel {
         deviceKey = nil
         state = nil
         usage = nil
+        replies.reset()
+        replyToast = nil
+        replyToastTask?.cancel()
+        lastLatestReply = nil
         SharedStore.clear()
         WidgetCenter.shared.reloadAllTimelines()
         connection = .unpaired
@@ -304,6 +314,17 @@ final class AppModel {
     func settle(_ itemID: String) {
         settledIDs.insert(itemID)
         guard let current = state else { return }
-        state = WatchState(me: current.me, agents: current.agents, pending: current.pending.filter { $0.id != itemID })
+        state = WatchState(me: current.me, agents: current.agents, pending: current.pending.filter { $0.id != itemID }, replies: current.replies)
+    }
+
+    /// Applies a change to the replies summary at once (a reply read on the watch), and keeps the widgets in step.
+    func updateReplySummary(_ change: (WatchRepliesSummary) -> WatchRepliesSummary) {
+        guard let current = state else { return }
+        let next = change(current.replies)
+        guard next != current.replies else { return }
+        let updated = WatchState(me: current.me, agents: current.agents, pending: current.pending, replies: next)
+        state = updated
+        SharedStore.save(updated)
+        WidgetCenter.shared.reloadAllTimelines()
     }
 }

@@ -140,6 +140,8 @@ struct WatchState: Codable, Hashable, Sendable {
     let me: Me
     let agents: [WatchAgent]
     let pending: [PendingItem] // newest first; risk on top
+    /// The replies inbox summary. An older server omits it: nothing unread.
+    var replies: WatchRepliesSummary = .empty
 }
 
 struct DecideRequest: Codable, Sendable {

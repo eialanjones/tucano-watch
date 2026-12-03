@@ -9,6 +9,7 @@ struct HomeDeck: View {
         @Bindable var model = model
         TabView(selection: $model.homePage) {
             HomeView().tag(HomePage.start)
+            RepliesView().tag(HomePage.replies)
             TodayView().tag(HomePage.today)
             PaceView().tag(HomePage.pace)
         }
@@ -16,6 +17,7 @@ struct HomeDeck: View {
         .onChange(of: model.homePage) { _, page in
             switch page {
             case .start: break
+            case .replies: Haptics.click()
             case .today: Haptics.click()
             case .pace: if model.usage != nil { paceHaptic() }
             }
@@ -24,16 +26,27 @@ struct HomeDeck: View {
         .onChange(of: model.usage == nil) { _, isNil in
             if !isNil, model.homePage == .pace { paceHaptic() }
         }
+        // Loads the inbox whenever Respostas is the page on screen and the app is active.
+        .task(id: model.homePage == .replies && phase == .active) {
+            guard model.homePage == .replies, phase == .active else { return }
+            await model.replies.loadFirst(api: model.api)
+        }
+        // A new reply arrived while the inbox is open: refresh it quietly. (Reading one only ever lowers the count.)
+        .onChange(of: model.state?.replies.unread) { old, new in
+            guard (new ?? 0) > (old ?? 0), model.homePage == .replies, phase == .active else { return }
+            Task { await model.replies.loadFirst(api: model.api) }
+        }
         // Reads the consumption only while a usage page is on screen, then every 60 s. The task is cancelled
         // on going back to Início or when the app is not active.
-        .task(id: model.homePage != .start && phase == .active) {
-            guard model.homePage != .start, phase == .active else { return }
+        .task(id: (model.homePage == .today || model.homePage == .pace) && phase == .active) {
+            guard model.homePage == .today || model.homePage == .pace, phase == .active else { return }
             while !Task.isCancelled {
                 await model.loadUsage()
                 try? await Task.sleep(for: .seconds(60))
             }
         }
-        .onDisappear { model.homePage = .start }
+        // Coming back from reading a reply lands on the inbox again; the consumption pages go back to Início.
+        .onDisappear { if model.homePage != .replies { model.homePage = .start } }
     }
 
     /// Same over/ok decision as the Ritmo gauge (weekly window, else the 5 h one), not the server's any-window verdict.

@@ -40,6 +40,14 @@ struct ReplyView: View {
     private func load() async {
         await loader.load(id: payload.id, api: model.api)
         guard let reply = loader.reply else { return }
+        // The inbox was never loaded (deep link, push, toast): load it in the background so "next reply" can show.
+        if model.replies.items.isEmpty, let api = model.api {
+            Task { await model.replies.loadFirst(api: api) }
+        }
+        // Opened and shown: it counts as read, here and on the server. Already read here: nothing to send.
+        if model.replies.items.first(where: { $0.id == reply.id })?.unread != false {
+            model.markReplyRead(reply.id)
+        }
         // Back to where the person stopped, once the text is laid out.
         let saved = ReplyCache.offset(reply.id)
         if saved > 0 {
@@ -68,6 +76,7 @@ struct ReplyView: View {
                     .font(.system(size: size + 4, weight: .bold, design: .rounded))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 BlockList(blocks: rest(of: reply), size: size)
+                NextReplyCard(replyId: reply.id)
                 Color.clear.frame(height: 70)
             }
             .padding(.horizontal, 8)
@@ -138,7 +147,7 @@ struct ReplyView: View {
     // MARK: Text
 
     private func meta(_ reply: WatchReply) -> String {
-        let time = Date(timeIntervalSince1970: reply.at / 1000).formatted(date: .omitted, time: .shortened)
+        let time = ReplyClock.hhmm(Date(timeIntervalSince1970: reply.at / 1000))
         return "\(agent?.name ?? "Agente") · \(time) · \(reply.minutes) min"
     }
 

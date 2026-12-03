@@ -34,6 +34,6 @@ enum SharedStore {
                 command: nil, conversation: a.conversation, at: a.at
             ))
         }
-        return WatchState(me: state.me, agents: state.agents, pending: pending)
+        return WatchState(me: state.me, agents: state.agents, pending: pending, replies: state.replies)
     }
 }
