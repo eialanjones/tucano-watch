@@ -6,6 +6,10 @@ struct HomeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var dim
     @State private var settingsOpen = false
+    /// When the hand-over celebration began (nil when none is playing).
+    @State private var celebration: Date?
+    /// The delivery whose celebration already played, so Home reappearing does not replay it.
+    @State private var celebratedAt: Date?
 
     /// A little smaller while a pill is up, so the pill can sit below the system clock and everything still fits.
     private var orbSize: CGFloat { compact ? (hasPill ? 68 : 84) : (hasPill ? 92 : 104) }
@@ -16,25 +20,13 @@ struct HomeView: View {
 
     var body: some View {
         ZStack {
-            TintedBackground(tint: .tucanoOrange, tint2: .auroraFallback)
+            ForestBackground(offline: model.connection == .offline, rustle: celebration?.addingTimeInterval(0.8))
             VStack(spacing: 0) {
                 // Below the system clock, which otherwise sits on top of the pill's right end.
                 pill.padding(.top, ScreenEdges.belowClock)
                 Spacer(minLength: 0)
-                ZStack {
-                    orbiters
-                    Button {
-                        model.startListening(.command(agentId: nil))
-                    } label: {
-                        Orb(level: 0, listening: false).frame(width: orbSize, height: orbSize)
-                    }
-                    .buttonStyle(.plain)
-                    .handGestureShortcut(.primaryAction)
-                    .accessibilityLabel("Falar com um agente")
-                }
-                .frame(height: orbSize)
-                .frame(maxWidth: .infinity)
-                .overlay(alignment: .trailing) { repliesCue }
+                orbStage
+                    .overlay(alignment: .trailing) { repliesCue }
                 Text("Toque e fale")
                     .font(.system(size: 13, weight: .bold, design: .rounded))
                     .padding(.top, 6)
@@ -52,6 +44,19 @@ struct HomeView: View {
             .ignoresSafeArea(edges: .bottom)
         }
         .sheet(isPresented: $settingsOpen) { SettingsView() }
+        .task(id: model.lastDelivery?.at) { await celebrateDelivery() }
+    }
+
+    /// Plays the celebration for a delivery that is less than 8 s old, then clears it (cancellation-safe).
+    private func celebrateDelivery() async {
+        guard let delivery = model.lastDelivery, Date().timeIntervalSince(delivery.at) < 8, delivery.at != celebratedAt else { return }
+        celebratedAt = delivery.at
+        let start = Date()
+        celebration = start
+        // Also clears when the page is swiped away mid-celebration (the sleep ends early on cancel),
+        // but never clears a newer celebration that has already started.
+        try? await Task.sleep(for: .seconds(3))
+        if celebration == start { celebration = nil }
     }
 
     private var unread: Int { model.state?.replies.unread ?? 0 }
@@ -105,20 +110,94 @@ struct HomeView: View {
         .buttonStyle(.plain)
     }
 
-    @ViewBuilder private var orbiters: some View {
+    private var tucaMode: TucaMode {
+        if model.connection == .offline { return .offline }
+        if celebration != nil { return .delivered }
+        return model.pending.isEmpty ? .idle : .waiting
+    }
+
+    /// The toucan with the working agents orbiting it: those on the far half of the orbit pass behind, the rest in front.
+    private var orbStage: some View {
         let working = Array((model.state?.workingAgents ?? []).prefix(4))
         let rx: Double = compact ? 56 : 70
         let ry: Double = compact ? 50 : 60
-        TimelineView(.animation(paused: reduceMotion || dim)) { context in
-            let t = (reduceMotion || dim) ? 0 : context.date.timeIntervalSinceReferenceDate
+        let still = reduceMotion || dim
+        let size = Double(orbSize)
+        let eye = CGPoint(x: (79.5 - 100) / 200 * size, y: (95 - 100) / 200 * size)
+        let beak = CGPoint(x: (186.4 - 100) / 200 * size, y: (112.8 - 100) / 200 * size)
+        return TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still || (working.isEmpty && celebration == nil))) { context in
+            let t = still ? 0 : context.date.timeIntervalSinceReferenceDate
+            let angles = working.indices.map { Double($0) / Double(max(working.count, 1)) * 2 * .pi + t * 0.35 + 0.6 }
+            let offsets = angles.map { CGPoint(x: cos($0) * rx, y: sin($0) * ry) }
+            let since = celebration.map { context.date.timeIntervalSince($0) }
+            let target = working.firstIndex { $0.id == model.lastDelivery?.agentId }
             ZStack {
                 ForEach(Array(working.enumerated()), id: \.element.id) { index, agent in
-                    let angle = Double(index) / Double(max(working.count, 1)) * 2 * .pi + t * 0.35 + 0.6
-                    AvatarView(definition: agent.avatar, color: agent.tint, state: .working, size: 32)
-                        .offset(x: cos(angle) * rx, y: sin(angle) * ry)
+                    let angle = angles[index]
+                    orbiter(agent, offset: offsets[index], scale: 1 + 0.08 * sin(angle),
+                            pop: popScale(since: since, isTarget: index == target))
+                        .opacity(dim ? 1 : 0.78 + 0.22 * (sin(angle) + 1) / 2)
+                        .zIndex(sin(angle) < 0 ? 0 : 2)
+                        .allowsHitTesting(false)
+                }
+                Button {
+                    model.startListening(.command(agentId: nil))
+                } label: {
+                    Tuca(mode: tucaMode, gaze: gaze(t: t, offsets: offsets, eye: eye),
+                         halo: ForestPalette.halo(at: context.date, wristDown: dim))
+                        .frame(width: orbSize, height: orbSize)
+                }
+                .buttonStyle(.plain)
+                .handGestureShortcut(.primaryAction)
+                .accessibilityLabel("Falar com o Tuca")
+                .zIndex(1)
+                if !still, let since, let target, since > 0.5, since < 1.2 {
+                    spark(q: (since - 0.5) / 0.7, from: beak, to: offsets[target])
+                        .zIndex(3)
+                        .allowsHitTesting(false)
                 }
             }
         }
+        .frame(height: orbSize)
+        .frame(maxWidth: .infinity)
+    }
+
+    private func orbiter(_ agent: WatchAgent, offset: CGPoint, scale: Double, pop: Double = 1) -> some View {
+        AvatarView(definition: agent.avatar, color: agent.tint, state: .working, size: 32)
+            .scaleEffect(scale * pop)
+            .offset(x: offset.x, y: offset.y)
+    }
+
+    /// 1.22x pop on the receiving avatar between 1.2 s and 1.5 s after the celebration begins.
+    private func popScale(since: Double?, isTarget: Bool) -> Double {
+        guard isTarget, !(reduceMotion || dim), let since, since > 1.2, since < 1.5 else { return 1 }
+        return 1 + 0.22 * sin(.pi * (since - 1.2) / 0.3)
+    }
+
+    /// A cream spark that flies from the beak to the receiving agent along a small arc.
+    private func spark(q: Double, from: CGPoint, to: CGPoint) -> some View {
+        let e = q * q * (3 - 2 * q)
+        let control = CGPoint(x: (from.x + to.x) / 2 + 10, y: (from.y + to.y) / 2 - 26)
+        let u = 1 - e
+        let x = u * u * from.x + 2 * u * e * control.x + e * e * to.x
+        let y = u * u * from.y + 2 * u * e * control.y + e * e * to.y
+        return Circle()
+            .fill(Color(hex: "#f1ece2"))
+            .frame(width: 7, height: 7)
+            .shadow(color: Color(hex: "#ff8a3d"), radius: 4)
+            .opacity(sin(.pi * q))
+            .offset(x: x, y: y)
+    }
+
+    /// Where the toucan looks: toward the pill when someone waits, otherwise at the first working agent
+    /// (glancing at the person for 1.6 s out of every 9 s).
+    private func gaze(t: Double, offsets: [CGPoint], eye: CGPoint) -> CGVector? {
+        if !model.pending.isEmpty { return CGVector(dx: 0.2, dy: -1) }
+        guard let first = offsets.first else { return nil }
+        if t.truncatingRemainder(dividingBy: 9) > 7.4 { return CGVector(dx: 0.1, dy: 0.15) }
+        let dx = first.x - eye.x, dy = first.y - eye.y
+        let len = max((dx * dx + dy * dy).squareRoot(), 0.001)
+        return CGVector(dx: dx / len, dy: dy / len)
     }
 
     private var footer: some View {

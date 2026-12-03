@@ -5,22 +5,15 @@ struct ListenView: View {
     @Environment(AppModel.self) private var model
     @State private var recorder = Recorder()
     @State private var writing = false
-
-    private var agent: WatchAgent? {
-        switch intent {
-        case .command(let id): model.agent(id)
-        case .decide(let id): model.agent(model.approval(id)?.agentId)
-        case .answer(let id): model.agent(model.question(id)?.agentId)
-        case .skill(let id): model.agent(model.skill(id)?.agentId)
-        }
-    }
+    @Environment(\.isLuminanceReduced) private var dim
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            TintedBackground(tint: agent?.tint ?? .tucanoOrange, tint2: .aurora2(agent))
+            ForestBackground(focus: true)
             VStack(spacing: 6) {
                 Spacer(minLength: 0)
-                Orb(level: recorder.level, listening: !writing)
+                Tuca(mode: writing ? .writing : .listening, level: recorder.level,
+                     halo: ForestPalette.halo(at: Date(), wristDown: dim))
                     .frame(width: 110, height: 110)
                 Text(writing ? "Escrevendo…" : "Ouvindo…")
                     .font(.system(size: 14, weight: .bold, design: .rounded))

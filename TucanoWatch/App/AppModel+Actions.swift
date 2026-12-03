@@ -164,6 +164,7 @@ extension AppModel {
         do {
             _ = try await api.say(SayRequest(text: text, agentId: agentId))
             Haptics.success()
+            lastDelivery = Delivery(agentId: agentId, at: Date())
             screen = .sent(agentId: agentId)
             Task { await refresh() }
         } catch {

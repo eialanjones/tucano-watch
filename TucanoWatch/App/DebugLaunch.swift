@@ -5,6 +5,7 @@ import Foundation
 /// here) using the server's real state. Never compiled into release builds.
 ///   -noPushPrompt          skip the notification permission prompt
 ///   -server <url> -key <k> use a test server for this launch only (nothing is saved)
+///   -hour <0-24>           paint the forest at this hour (ForestPalette reads it)
 ///   -screen <name>         after the first refresh open: home, replies, briefing, today, pace, queue, approval, question, skill, compose,
 ///                          done / reply / listen (with -replyId <id> [-agentId <id>] [-body <push text>])
 enum DebugLaunch {

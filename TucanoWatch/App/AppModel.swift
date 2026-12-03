@@ -2,6 +2,12 @@ import Foundation
 import Observation
 import WidgetKit
 
+/// A message the person just handed over; Home celebrates it for a few seconds.
+struct Delivery: Equatable, Sendable {
+    let agentId: String?
+    let at: Date
+}
+
 @Observable @MainActor
 final class AppModel {
     static let shared = AppModel()
@@ -18,6 +24,7 @@ final class AppModel {
     var usageError = false
     var usageLoading = false
     var homePage: HomePage = .start
+    var lastDelivery: Delivery?
     let pairing = Pairing()
     // Replies inbox, its toast and what the toast last saw (see AppModel+Replies).
     let replies = RepliesStore()

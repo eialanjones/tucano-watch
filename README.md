@@ -16,7 +16,7 @@ App de relógio do [Tucano](https://github.com/eduwxyz/tucano): fale com os seus
 
 | Tela | Para quê |
 |---|---|
-| **Início** | Toque no orbe e fale. O Tucano transcreve e entrega ao agente certo. Mostra quantas coisas esperam você e quem está trabalhando. |
+| **Início** | Toque no Tuca (o tucano do ícone) e fale. O fundo é uma janela para a mata, com o céu na hora do relógio. O Tucano transcreve e entrega ao agente certo. Mostra quantas coisas esperam você e quem está trabalhando. |
 | **Fila** | Aprovações e perguntas dos agentes, uma por vez. |
 | **Aprovação** | "Pode" ou "não", por voz ou botão. Comando que pode causar dano só aprova **segurando** o botão por 2 s. |
 | **Pergunta** | Responda falando ou escolhendo uma das opções. |
@@ -24,7 +24,7 @@ App de relógio do [Tucano](https://github.com/eduwxyz/tucano): fale com os seus
 | **Hoje** (arraste para cima no Início ou gire a coroa) | Tokens do dia num anel com a cor de cada agente, valor equivalente na API, comparação com ontem no mesmo horário e os 3 agentes que mais gastaram. |
 | **Ritmo** (arraste mais uma vez) | Soma do ritmo das assinaturas Claude: folga ou acima do ritmo, qual conta zera primeiro e um anel por conta. |
 
-Também tem: notificações push com "Aprovar" e "Recusar", complicação no mostrador (`TucanoWatchWidgets`) com o número de pendências, e visual animado (aurora, orbe e avatares dos agentes).
+Também tem: notificações push com "Aprovar" e "Recusar", complicação no mostrador (`TucanoWatchWidgets`) com o número de pendências, e visual animado (o Tuca, a mata que segue a hora do dia, a aurora e os avatares dos agentes).
 
 ## O que o servidor precisa
 
@@ -144,7 +144,7 @@ xcrun simctl launch <UDID do simulador> io.mentorfy.tucano.watch -noPushPrompt -
 | `TucanoWatch/Shared` | Contrato com o servidor (mesmos nomes de `src/shared/watch.ts` do fork) e formatação |
 | `TucanoWatch/Screens` | Telas; `Usage/` tem Hoje e Ritmo |
 | `TucanoWatch/Voice` | Gravação e envio do áudio |
-| `TucanoWatch/Avatar`, `TucanoWatch/Look` | Avatares dos agentes, aurora, orbe e vidro |
+| `TucanoWatch/Avatar`, `TucanoWatch/Look` | Avatares dos agentes, o Tuca, a mata, a aurora e o vidro |
 | `TucanoWatchWidgets` | Complicação do mostrador |
 
 Código em Swift 6 com concorrência estrita. Mudou o contrato no servidor? Mude `Shared/Contract.swift` ou `Shared/UsageContract.swift` junto.
