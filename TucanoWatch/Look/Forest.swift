@@ -12,6 +12,8 @@ struct ForestScene: Equatable {
     var offline = false       // fog + desaturate
     var rustle: Date? = nil   // strong leaf shake for 1.6 s
     var burst: Date? = nil    // fireflies rise for 2.2 s, leaves rustle with it
+    /// lift and pan follow a finger (the Home deck measures its pages): use them as given, no glide.
+    var tracked = false
 }
 
 /// The eased numbers of a scene. `from` + `since` describe a glide toward the current target, so the
@@ -101,7 +103,8 @@ struct ForestBackground: View {
         var palette = wristDown ? ForestPalette.wristDown : ForestPalette.at(hour: ForestPalette.hour(of: date))
         let target = ForestGlide.Values(scene)
         // When the scene has changed but onChange has not re-based the glide yet, keep easing toward the glide's own target.
-        let v = still ? target : glide.value(at: date, toward: glide.to)
+        var v = still ? target : glide.value(at: date, toward: glide.to)
+        if scene.tracked { v.lift = scene.lift; v.pan = scene.pan }
         if !wristDown { palette = palette.stormed(v.storm) }
 
         func age(_ start: Date?, _ limit: Double) -> Double? {

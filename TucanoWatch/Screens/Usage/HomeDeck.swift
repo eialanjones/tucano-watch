@@ -9,10 +9,23 @@ struct HomeDeck: View {
     @Environment(\.scenePhase) private var phase
     /// The page of the vertical deck to come back to when leaving Respostas (only .start, .today or .pace).
     @State private var lastVertical: HomePage = .start
+    /// The deck's size, and where the pages really are while a finger drags them (nil until measured).
+    @State private var deckSize: CGSize = .zero
+    @State private var liveLift: Double?
+    @State private var livePan: Double?
 
-    /// Where the camera looks in the shared forest for the page on screen.
+    private static let space = "homeDeck"
+
+    /// Where the camera looks in the shared forest. While the pages are measured, the camera follows them
+    /// frame by frame (the forest moves with the finger); before that, it glides to the page on screen.
     private var scene: ForestScene {
         var scene = ForestScene(offline: model.connection == .offline, rustle: model.homeRustle)
+        if let liveLift, let livePan {
+            scene.lift = liveLift
+            scene.pan = livePan
+            scene.tracked = true
+            return scene
+        }
         switch model.homePage {
         case .start: break
         case .today: scene.lift = 1
@@ -22,16 +35,34 @@ struct HomeDeck: View {
         return scene
     }
 
+    /// A vertical page at `index` reports its centre: any page near the screen gives the same lift
+    /// (Início at 0, Hoje at 1, Ritmo at 2, moving continuously in between).
+    private func measureVertical(_ index: Int) -> some ViewModifier {
+        PageCentre(space: Self.space) { centre in
+            let height = deckSize.height
+            guard height > 0 else { return }
+            let offset = centre.y - height / 2
+            guard abs(offset) < height * 1.5 else { return }
+            liveLift = min(max(Double(index) - offset / height, 0), 2)
+        }
+    }
+
     /// Transparent pages: the one forest behind them is what the person sees.
     private var pages: some View {
         TabView(selection: side) {
             TabView(selection: vertical) {
-                HomeView().tag(HomePage.start)
-                TodayView().tag(HomePage.today)
-                PaceView().tag(HomePage.pace)
+                HomeView().tag(HomePage.start).modifier(measureVertical(0))
+                TodayView().tag(HomePage.today).modifier(measureVertical(1))
+                PaceView().tag(HomePage.pace).modifier(measureVertical(2))
             }
             .tabViewStyle(.verticalPage)
             .containerBackground(.clear, for: .tabView)
+            // The vertical deck's centre slides left when Respostas comes in from the right.
+            .modifier(PageCentre(space: Self.space) { centre in
+                let width = deckSize.width
+                guard width > 0 else { return }
+                livePan = min(max(-(centre.x - width / 2) / width, 0), 1)
+            })
             .tag(HomeSide.main)
             RepliesView().tag(HomeSide.replies)
         }
@@ -43,6 +74,8 @@ struct HomeDeck: View {
             ForestBackground(scene: scene)
             pages
         }
+        .coordinateSpace(.named(Self.space))
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { deckSize = $0 }
         .onChange(of: model.homePage) { _, page in
             if page != .replies { lastVertical = page }
             switch page {
@@ -102,5 +135,18 @@ struct HomeDeck: View {
               let src = PaceView.source(UsageWindowLength.week, pace) ?? PaceView.source(UsageWindowLength.session, pace)
         else { return }
         if PaceReading(used: src.used, pace: src.pace).isOver { Haptics.notification() } else { Haptics.success() }
+    }
+}
+
+/// Reports a page's centre in the deck's coordinate space every time it moves.
+private struct PageCentre: ViewModifier {
+    let space: String
+    let report: (CGPoint) -> Void
+
+    func body(content: Content) -> some View {
+        content.onGeometryChange(for: CGPoint.self) { proxy in
+            let frame = proxy.frame(in: .named(space))
+            return CGPoint(x: frame.midX, y: frame.midY)
+        } action: { report($0) }
     }
 }
