@@ -27,6 +27,7 @@ struct SkillBodyView: View {
                     .padding(.horizontal, 8)
                     .padding(.top, 34)
                 }
+                .scrollIndicators(.hidden)
                 .onScrollGeometryChange(for: ScrollMetrics.self) { ScrollMetrics($0) } action: { _, new in metrics = new }
                 .overlay(alignment: .trailing) { ReadingProgress(value: metrics.progress) }
             } else if let failure {

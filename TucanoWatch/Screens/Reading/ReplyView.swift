@@ -83,6 +83,8 @@ struct ReplyView: View {
             .padding(.horizontal, 8)
             .padding(.top, 34)
         }
+        // The orange progress bar replaces the system indicator, so only one bar shows on the right.
+        .scrollIndicators(.hidden)
         .scrollPosition($position)
         .onScrollGeometryChange(for: ScrollMetrics.self) { ScrollMetrics($0) } action: { _, new in
             metrics = new
