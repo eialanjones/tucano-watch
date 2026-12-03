@@ -9,23 +9,15 @@ struct HomeDeck: View {
     @Environment(\.scenePhase) private var phase
     /// The page of the vertical deck to come back to when leaving Respostas (only .start, .today or .pace).
     @State private var lastVertical: HomePage = .start
-    /// The deck's size, and where the pages really are while a finger drags them (nil until measured).
-    @State private var deckSize: CGSize = .zero
-    @State private var liveLift: Double?
-    @State private var livePan: Double?
+    /// Where the pages really are while a finger drags them. Kept out of this view's own state on purpose:
+    /// only the forest reads it, so the TabViews are not rebuilt (and their selection not reset) mid-swipe.
+    @State private var camera = DeckCamera()
 
     private static let space = "homeDeck"
 
-    /// Where the camera looks in the shared forest. While the pages are measured, the camera follows them
-    /// frame by frame (the forest moves with the finger); before that, it glides to the page on screen.
+    /// The page-based camera, used until the pages have been measured.
     private var scene: ForestScene {
         var scene = ForestScene(offline: model.connection == .offline, rustle: model.homeRustle)
-        if let liveLift, let livePan {
-            scene.lift = liveLift
-            scene.pan = livePan
-            scene.tracked = true
-            return scene
-        }
         switch model.homePage {
         case .start: break
         case .today: scene.lift = 1
@@ -38,12 +30,12 @@ struct HomeDeck: View {
     /// A vertical page at `index` reports its centre: any page near the screen gives the same lift
     /// (Início at 0, Hoje at 1, Ritmo at 2, moving continuously in between).
     private func measureVertical(_ index: Int) -> some ViewModifier {
-        PageCentre(space: Self.space) { centre in
-            let height = deckSize.height
+        PageCentre(space: Self.space) { [camera] centre in
+            let height = camera.size.height
             guard height > 0 else { return }
             let offset = centre.y - height / 2
             guard abs(offset) < height * 1.5 else { return }
-            liveLift = min(max(Double(index) - offset / height, 0), 2)
+            camera.lift = min(max(Double(index) - offset / height, 0), 2)
         }
     }
 
@@ -51,17 +43,17 @@ struct HomeDeck: View {
     private var pages: some View {
         TabView(selection: side) {
             TabView(selection: vertical) {
-                HomeView().tag(HomePage.start).modifier(measureVertical(0))
-                TodayView().tag(HomePage.today).modifier(measureVertical(1))
-                PaceView().tag(HomePage.pace).modifier(measureVertical(2))
+                HomeView().modifier(measureVertical(0)).tag(HomePage.start)
+                TodayView().modifier(measureVertical(1)).tag(HomePage.today)
+                PaceView().modifier(measureVertical(2)).tag(HomePage.pace)
             }
             .tabViewStyle(.verticalPage)
             .containerBackground(.clear, for: .tabView)
             // The vertical deck's centre slides left when Respostas comes in from the right.
-            .modifier(PageCentre(space: Self.space) { centre in
-                let width = deckSize.width
+            .modifier(PageCentre(space: Self.space) { [camera] centre in
+                let width = camera.size.width
                 guard width > 0 else { return }
-                livePan = min(max(-(centre.x - width / 2) / width, 0), 1)
+                camera.pan = min(max(-(centre.x - width / 2) / width, 0), 1)
             })
             .tag(HomeSide.main)
             RepliesView().tag(HomeSide.replies)
@@ -71,13 +63,14 @@ struct HomeDeck: View {
 
     var body: some View {
         ZStack {
-            ForestBackground(scene: scene)
+            DeckForest(scene: scene, camera: camera)
             pages
         }
         .coordinateSpace(.named(Self.space))
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { deckSize = $0 }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { [camera] in camera.size = $0 }
         .onChange(of: model.homePage) { _, page in
             if page != .replies { lastVertical = page }
+            camera.settle(on: page)
             switch page {
             case .start: break
             case .replies: Haptics.click()
@@ -105,7 +98,9 @@ struct HomeDeck: View {
             guard model.homePage == .today || model.homePage == .pace, phase == .active else { return }
             while !Task.isCancelled {
                 await model.loadUsage()
-                try? await Task.sleep(for: .seconds(60))
+                // A load still in flight from a cancelled task makes this one return at once: retry soon while
+                // there is nothing on screen, instead of leaving "Lendo o consumo…" up for a minute.
+                try? await Task.sleep(for: .seconds(model.usage == nil ? 3 : 60))
             }
         }
         // Coming back from reading a reply lands on the inbox again; the consumption pages go back to Início.
@@ -135,6 +130,39 @@ struct HomeDeck: View {
               let src = PaceView.source(UsageWindowLength.week, pace) ?? PaceView.source(UsageWindowLength.session, pace)
         else { return }
         if PaceReading(used: src.used, pace: src.pace).isOver { Haptics.notification() } else { Haptics.success() }
+    }
+}
+
+/// The live camera of the deck forest, written by the pages' geometry on every frame of a swipe.
+@MainActor @Observable
+private final class DeckCamera {
+    var size: CGSize = .zero
+    var lift: Double?
+    var pan: Double?
+
+    /// A page has settled. If the measured camera disagrees with it, the measurement is stale (the pages did
+    /// not report their movement): drop it so the forest glides to the page instead of staying behind.
+    func settle(on page: HomePage) {
+        let lift: Double = page == .today ? 1 : page == .pace ? 2 : 0
+        let pan: Double = page == .replies ? 1 : 0
+        if let measured = self.lift, page != .replies, abs(measured - lift) > 0.3 { self.lift = nil }
+        if let measured = self.pan, abs(measured - pan) > 0.3 { self.pan = nil }
+    }
+}
+
+/// The one forest behind the deck. It alone reads the live camera, so a swipe redraws only the forest.
+private struct DeckForest: View {
+    let scene: ForestScene
+    let camera: DeckCamera
+
+    var body: some View {
+        var live = scene
+        if let lift = camera.lift, let pan = camera.pan {
+            live.lift = lift
+            live.pan = pan
+            live.tracked = true
+        }
+        return ForestBackground(scene: live)
     }
 }
 

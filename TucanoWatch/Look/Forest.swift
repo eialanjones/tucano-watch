@@ -14,6 +14,13 @@ struct ForestScene: Equatable {
     var burst: Date? = nil    // fireflies rise for 2.2 s, leaves rustle with it
     /// lift and pan follow a finger (the Home deck measures its pages): use them as given, no glide.
     var tracked = false
+
+    /// Same scene apart from where the camera is.
+    func sameMood(as other: ForestScene) -> Bool {
+        var a = self, b = other
+        a.lift = 0; a.pan = 0; b.lift = 0; b.pan = 0
+        return a == b
+    }
 }
 
 /// The eased numbers of a scene. `from` + `since` describe a glide toward the current target, so the
@@ -92,8 +99,13 @@ struct ForestBackground: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .onChange(of: scene) { old, new in
+            // A finger moving the camera changes the scene every frame: nothing to glide, so no state write.
+            if old.tracked, new.tracked, old.sameMood(as: new) { return }
             let now = Date()
-            glide = ForestGlide(from: glide.value(at: now, toward: ForestGlide.Values(old)), to: ForestGlide.Values(new), since: now)
+            var from = glide.value(at: now, toward: ForestGlide.Values(old))
+            // The camera was following a finger: start any glide from where it actually was.
+            if old.tracked { from.lift = old.lift; from.pan = old.pan }
+            glide = ForestGlide(from: from, to: ForestGlide.Values(new), since: now)
             if let c = new.light { lastLight = c }
         }
     }
