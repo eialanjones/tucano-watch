@@ -3,15 +3,15 @@
 App de relógio do [Tucano](https://github.com/eduwxyz/tucano): fale com os seus agentes pelo pulso, aprove o que eles pedem e veja quanto o time está consumindo. A voz vem primeiro; o teclado é a segunda opção.
 
 <p>
-  <img src="docs/images/home.png" width="200" alt="Início: o Tuca no galho, para tocar e falar">
-  <img src="docs/images/today.png" width="200" alt="Hoje: tokens do dia e o gasto na API, por agente">
-  <img src="docs/images/pace.png" width="200" alt="Ritmo: folga das assinaturas até zerar">
-  <img src="docs/images/replies.png" width="200" alt="Respostas: o que os agentes mandaram">
+  <img src="docs/images/mata/home.png" width="200" alt="Início: o Tuca no galho, para tocar e falar">
+  <img src="docs/images/mata/today.png" width="200" alt="Hoje: tokens do dia e o gasto na API, por agente">
+  <img src="docs/images/mata/pace.png" width="200" alt="Ritmo: folga das assinaturas até zerar">
+  <img src="docs/images/mata/replies.png" width="200" alt="Respostas: o que os agentes mandaram">
 </p>
 <p>
-  <img src="docs/images/reply.png" width="200" alt="Ler uma resposta: a mata escurece para o texto ficar fácil de ler">
-  <img src="docs/images/approval.png" width="200" alt="Aprovação de risco: tempestade na mata e segurar para confirmar">
-  <img src="docs/images/compose.png" width="200" alt="Escrever: dite ou digite e escolha o agente">
+  <img src="docs/images/mata/reply.png" width="200" alt="Ler uma resposta: a mata escurece para o texto ficar fácil de ler">
+  <img src="docs/images/mata/approval.png" width="200" alt="Aprovação de risco: tempestade na mata e segurar para confirmar">
+  <img src="docs/images/mata/compose.png" width="200" alt="Escrever: dite ou digite e escolha o agente">
 </p>
 
 > As telas acima vêm da prévia do visual novo (a mata), feita com o mesmo desenho do app. Cada tela é um lugar da mesma mata, na hora do relógio. Uma linha interna da lista de Respostas foi desfocada.
