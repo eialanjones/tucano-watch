@@ -49,8 +49,10 @@ struct API: Sendable {
         let _: OkResponse = try await call(request("POST", "/api/watch/questions/\(id)", json: AnswerRequest(text: text)))
     }
 
-    func hear(wav: Data) async throws -> HearResponse {
-        try await call(request("POST", "/api/watch/hear", body: wav, contentType: "audio/wav", timeout: 30))
+    /// `target` is where speech goes when no agent is named: "tuca", "auto" or "agent:<id>" (nil = server default).
+    func hear(wav: Data, target: String? = nil) async throws -> HearResponse {
+        let query = target.map { [URLQueryItem(name: "to", value: $0)] } ?? []
+        return try await call(request("POST", "/api/watch/hear", query: query, body: wav, contentType: "audio/wav", timeout: 30))
     }
 
     func say(_ body: SayRequest) async throws -> SayResponse {

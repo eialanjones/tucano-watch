@@ -10,6 +10,10 @@ enum ListenIntent: Hashable, Sendable {
 struct RoutePlan: Hashable, Sendable {
     let text: String
     let agentId: String?
+    /// Why this destination ("name" | "router" | "choice" | "tuca"); nil when unknown.
+    var by: String? = nil
+    /// Who picked, for "router".
+    var via: String? = nil
 }
 
 /// A decision understood by voice, waiting out the 3 s cancel window.

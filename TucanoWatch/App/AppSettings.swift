@@ -18,6 +18,17 @@ final class AppSettings {
     /// Larger reading text.
     var bigText: Bool { didSet { Self.store(bigText, "bigText") } }
 
+    /// Where speech goes when no agent is named: "tuca" (default), "auto" (the router) or "agent:<id>".
+    var voiceTarget: String { didSet { Self.store(voiceTarget, "voiceTarget") } }
+
+    /// The agent id behind "agent:<id>", nil for "tuca" and "auto".
+    var fixedAgentId: String? {
+        let tag = "agent:"
+        guard voiceTarget.hasPrefix(tag) else { return nil }
+        let id = String(voiceTarget.dropFirst(tag.count))
+        return id.isEmpty ? nil : id
+    }
+
     private init() {
         let d = UserDefaults.standard
         voiceOn = d.object(forKey: Self.prefix + "voiceOn") as? Bool ?? true
@@ -25,6 +36,7 @@ final class AppSettings {
         speed = Self.speeds.contains(saved) ? saved : 1.25
         ownVoices = d.object(forKey: Self.prefix + "ownVoices") as? Bool ?? true
         bigText = d.object(forKey: Self.prefix + "bigText") as? Bool ?? false
+        voiceTarget = d.string(forKey: Self.prefix + "voiceTarget") ?? "tuca"
     }
 
     private static func store(_ value: Any, _ key: String) {

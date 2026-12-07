@@ -29,6 +29,17 @@ struct HomeView: View {
                 Text("Toque e fale")
                     .font(.system(size: 13, weight: .bold, design: .rounded))
                     .padding(.top, 6)
+                    // Hangs under "Toque e fale" without taking layout space, so Home looks the same without it.
+                    .overlay(alignment: .bottom) {
+                        Text(voiceTargetLine ?? " ")
+                            .font(.system(size: 11, design: .rounded))
+                            .foregroundStyle(.secondary)
+                            .opacity(voiceTargetLine == nil ? 0 : 1)
+                            .accessibilityHidden(voiceTargetLine == nil)
+                            .lineLimit(1)
+                            .fixedSize()
+                            .offset(y: 14)
+                    }
                 Spacer(minLength: 0)
                 // Hidden on small watches when the "esperando você" pill is up, so the footer never gets pushed off.
                 if !(compact && (!model.pending.isEmpty || unread > 0)) {
@@ -58,6 +69,12 @@ struct HomeView: View {
         // but never clears a newer celebration that has already started.
         try? await Task.sleep(for: .seconds(3))
         if celebration == start { celebration = nil }
+    }
+
+    /// "com Nina" when speech always goes to one agent that still exists; nil otherwise.
+    private var voiceTargetLine: String? {
+        guard let id = AppSettings.shared.fixedAgentId, let agent = model.agent(id), agent.id == id else { return nil }
+        return "com " + agent.name
     }
 
     private var unread: Int { model.state?.replies.unread ?? 0 }

@@ -162,6 +162,12 @@ struct HearResponse: Codable, Sendable {
     struct To: Codable, Sendable {
         let agentId: String?
         let rest: String
+        /// "name" | "router" | "choice" | "tuca". An older server omits it.
+        let by: String?
+        /// Who picked, only when `by` is "router" (e.g. "Jev", "Haiku").
+        let via: String?
+        /// The chosen agent is not visible any more, so the words went to the Tuca.
+        let missing: Bool?
     }
     let text: String
     let to: To

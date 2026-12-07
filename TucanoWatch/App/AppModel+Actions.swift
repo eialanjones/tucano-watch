@@ -69,7 +69,9 @@ extension AppModel {
         }
         let heard: HearResponse
         do {
-            heard = try await api.hear(wav: audio)
+            var voiceTarget: String?
+            if case .command = intent { voiceTarget = AppSettings.shared.voiceTarget }
+            heard = try await api.hear(wav: audio, target: voiceTarget)
         } catch {
             handle(error, fallback: back)
             return
@@ -86,7 +88,10 @@ extension AppModel {
         case .command(let preset):
             let target = preset ?? heard.to.agentId
             let body = preset != nil ? text : (heard.to.rest.isEmpty ? text : heard.to.rest)
-            screen = .route(RoutePlan(text: body, agentId: target))
+            if heard.to.missing == true {
+                showNotice("O agente escolhido não está mais disponível. Foi para o Tuca.")
+            }
+            screen = .route(RoutePlan(text: body, agentId: target, by: preset == nil ? heard.to.by : nil, via: heard.to.via))
         case .decide(let id):
             guard let verdict = YesNo.decision(text) else {
                 showNotice("Diga “pode” ou “não”")

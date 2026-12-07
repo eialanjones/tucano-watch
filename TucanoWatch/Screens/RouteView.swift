@@ -12,6 +12,16 @@ struct RouteView: View {
         return "Para " + name
     }
 
+    /// Why the words go there; nothing for the Tuca by default.
+    private var reason: String? {
+        switch plan.by {
+        case "name": "você disse o nome"
+        case "router": plan.via.map { "escolhido pelo \($0)" } ?? "escolha automática"
+        case "choice": "seu padrão nos Ajustes"
+        default: nil
+        }
+    }
+
     var body: some View {
         ZStack {
             TintedBackground(tint: tint)
@@ -32,6 +42,11 @@ struct RouteView: View {
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
                     .tucanoGlass()
+                    if let reason {
+                        Text(reason)
+                            .font(.system(size: 10.5, design: .rounded))
+                            .foregroundStyle(.secondary)
+                    }
                     Text("Vai em 3 segundos · toque pra cancelar")
                         .font(.system(size: 10, design: .rounded))
                         .foregroundStyle(.secondary)

@@ -18,6 +18,21 @@ struct SettingsView: View {
         @Bindable var settings = settings
         NavigationStack {
             List {
+                Section {
+                    NavigationLink {
+                        VoiceTargetView()
+                    } label: {
+                        HStack {
+                            Text("Vai para")
+                            Spacer(minLength: 4)
+                            targetValue
+                        }
+                    }
+                } header: {
+                    Text("Sua voz")
+                } footer: {
+                    Text("Dizer um nome no começo (“Nina, …”) manda para esse agente.")
+                }
                 Section("Voz") {
                     Toggle("Ler respostas em voz alta", isOn: $settings.voiceOn)
                         .disabled(!serverVoice)
@@ -62,6 +77,25 @@ struct SettingsView: View {
     }
 
     // MARK: Pieces
+
+    /// The current "Vai para" choice in words.
+    @ViewBuilder private var targetValue: some View {
+        let target = settings.voiceTarget
+        if target == "auto" {
+            Text("Automático").foregroundStyle(.secondary)
+        } else if let id = settings.fixedAgentId {
+            if let agent = agents.first(where: { $0.id == id }) {
+                Text(agent.name).foregroundStyle(NightInk.text(dim, agent.tint))
+            } else if model.state != nil {
+                // Only once the state has loaded, so the message never flashes while the list is still arriving.
+                Text("Agente não encontrado").foregroundStyle(.secondary)
+            } else {
+                Text("")
+            }
+        } else {
+            Text("O Tuca").foregroundStyle(.secondary)
+        }
+    }
 
     /// What is ready and what is missing, in plain words.
     @ViewBuilder private var status: some View {
