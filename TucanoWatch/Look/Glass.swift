@@ -8,16 +8,15 @@ private struct TucanoGlass<S: Shape>: ViewModifier {
     let tint: Color?
     let interactive: Bool
 
-    @ViewBuilder func body(content: Content) -> some View {
-        if dim {
-            content
-                .background(shape.fill(NightInk.black))
-                .overlay(shape.stroke(NightInk.moon.opacity(0.17), lineWidth: 0.8))
-        } else if tint == nil && !interactive {
-            content.glassEffect(.regular, in: shape)
-        } else {
-            content.glassEffect(.regular.tint(tint).interactive(interactive), in: shape)
-        }
+    /// Same view structure in both states (only values change), so the wrist moving never rebuilds the tree.
+    func body(content: Content) -> some View {
+        let glass: Glass = dim
+            ? .identity
+            : (tint == nil && !interactive ? .regular : .regular.tint(tint).interactive(interactive))
+        return content
+            .background(shape.fill(NightInk.black).opacity(dim ? 1 : 0))
+            .glassEffect(glass, in: shape)
+            .overlay(shape.stroke(NightInk.moon.opacity(0.17), lineWidth: 0.8).opacity(dim ? 1 : 0))
     }
 }
 

@@ -45,22 +45,6 @@ extension AppModel {
 
     // MARK: Voice
 
-    func startListening(_ intent: ListenIntent) {
-        Haptics.click()
-        // Ends any reading now, so a late audio-session deactivate cannot race the recorder's .record session.
-        SpeechPlayer.shared.stop()
-        screen = .listen(intent)
-    }
-
-    func origin(of intent: ListenIntent) -> Screen {
-        switch intent {
-        case .command: .home
-        case .decide(let id): .approval(id)
-        case .answer(let id): .question(id)
-        case .skill(let id): .skill(id)
-        }
-    }
-
     /// Turns a recording into the next screen. Nothing is decided here: voice always passes the 3 s window.
     /// `silent` means the person spoke too little to be heard, so there is no recording at all.
     func processVoice(_ audio: Data?, intent: ListenIntent, micDenied: Bool, silent: Bool) async {

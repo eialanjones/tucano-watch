@@ -23,23 +23,21 @@ private struct NightPrivate: ViewModifier {
     @Environment(\.isLuminanceReduced) private var dim
 
     func body(content: Content) -> some View {
-        if dim {
-            content.blur(radius: 3.5).opacity(0.4)
-        } else {
-            content
-        }
+        content.blur(radius: dim ? 3.5 : 0).opacity(dim ? 0.4 : 1)
     }
 }
 
+/// One `.foregroundStyle` call in both states, so the view identity never changes when the wrist moves
+/// (a structural `if dim` would rebuild the whole tree and drop every `@State` and running `.task`).
 private struct NightInkRoot: ViewModifier {
     @Environment(\.isLuminanceReduced) private var dim
 
     func body(content: Content) -> some View {
-        if dim {
-            content.foregroundStyle(NightInk.moon.opacity(0.8), NightInk.moon.opacity(0.44), NightInk.moon.opacity(0.3))
-        } else {
-            content
-        }
+        content.foregroundStyle(
+            dim ? AnyShapeStyle(NightInk.moon.opacity(0.8)) : AnyShapeStyle(.foreground),
+            dim ? AnyShapeStyle(NightInk.moon.opacity(0.44)) : AnyShapeStyle(.foreground.secondary),
+            dim ? AnyShapeStyle(NightInk.moon.opacity(0.3)) : AnyShapeStyle(.foreground.tertiary)
+        )
     }
 }
 

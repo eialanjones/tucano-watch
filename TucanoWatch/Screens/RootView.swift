@@ -28,6 +28,7 @@ struct RootView: View {
         .onChange(of: model.screen) { _, new in
             // A reading aloud only goes on over the screens about that reply.
             if !new.keepsReading { speech.stop() }
+            model.screenChanged(to: new)
         }
         .onChange(of: phase, initial: true) { _, new in
             if new == .active {

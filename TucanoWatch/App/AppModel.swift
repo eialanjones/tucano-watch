@@ -25,6 +25,8 @@ final class AppModel {
     var usageLoading = false
     var homePage: HomePage = .start
     var lastDelivery: Delivery?
+    /// The voice recording in progress (lives here, not in the "Ouvindo" screen).
+    var voice: VoiceCapture?
     /// When the Home forest should rustle: set by Home's delivery celebration.
     var homeRustle: Date?
     let pairing = Pairing()
