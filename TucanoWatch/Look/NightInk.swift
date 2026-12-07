@@ -33,10 +33,12 @@ private struct NightInkRoot: ViewModifier {
     @Environment(\.isLuminanceReduced) private var dim
 
     func body(content: Content) -> some View {
+        // Concrete colors on both sides. A relative style (`.foreground`, `.primary`) set as the
+        // foreground points at itself: a pushed screen resolved it in a loop until the stack overflowed.
         content.foregroundStyle(
-            dim ? AnyShapeStyle(NightInk.moon.opacity(0.8)) : AnyShapeStyle(.foreground),
-            dim ? AnyShapeStyle(NightInk.moon.opacity(0.44)) : AnyShapeStyle(.foreground.secondary),
-            dim ? AnyShapeStyle(NightInk.moon.opacity(0.3)) : AnyShapeStyle(.foreground.tertiary)
+            dim ? NightInk.moon.opacity(0.8) : Color.primary,
+            dim ? NightInk.moon.opacity(0.44) : Color.secondary,
+            dim ? NightInk.moon.opacity(0.3) : Color.primary.opacity(0.3)
         )
     }
 }
