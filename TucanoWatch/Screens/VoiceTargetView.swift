@@ -16,7 +16,7 @@ struct VoiceTargetView: View {
         List {
             Section {
                 row(value: "tuca", title: "O Tuca", subtitle: "Ele decide ou pergunta") {
-                    AvatarView(definition: model.tuca?.avatar, color: model.tuca?.tint ?? .tucanoOrange, state: .idle, size: 24)
+                    badge(model.tuca?.name ?? "Tuca", tint: model.tuca?.tint ?? .tucanoOrange)
                 }
                 row(value: "auto", title: "Automático", subtitle: "Lê o pedido e escolhe quem responde") {
                     Image(systemName: "arrow.triangle.branch")
@@ -32,7 +32,7 @@ struct VoiceTargetView: View {
                 } else {
                     ForEach(agents) { agent in
                         row(value: "agent:" + agent.id, title: agent.name, subtitle: nil, tint: NightInk.text(dim, agent.tint)) {
-                            AvatarView(definition: agent.avatar, color: agent.tint, state: .idle, size: 24)
+                            badge(agent.name, tint: agent.tint)
                         }
                     }
                 }
@@ -40,6 +40,16 @@ struct VoiceTargetView: View {
         }
         .navigationTitle("Vai para")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// A still initial in the agent's color. The live AvatarView animates every frame, and inside a
+    /// List row that re-sizes the cell each frame until the stack overflows (the app closed on open).
+    private func badge(_ name: String, tint: Color) -> some View {
+        Text(name.prefix(1).uppercased())
+            .font(.system(size: 12, weight: .bold, design: .rounded))
+            .foregroundStyle(NightInk.text(dim, tint))
+            .frame(width: 24, height: 24)
+            .background(Circle().fill(tint.opacity(dim ? 0.12 : 0.25)))
     }
 
     private func row(value: String, title: String, subtitle: String?, tint: Color? = nil, @ViewBuilder leading: () -> some View) -> some View {
