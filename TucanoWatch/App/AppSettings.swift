@@ -15,6 +15,12 @@ final class AppSettings {
     var speed: Double { didSet { Self.store(speed, "speed") } }
     /// Each agent reads with the voice it has on the server (agents without one use the default voice).
     var ownVoices: Bool { didSet { Self.store(ownVoices, "ownVoices") } }
+    /// An answer to a request starts with its short summary (and an echo of the request), not the whole reply.
+    var briefFirst: Bool { didSet { Self.store(briefFirst, "briefFirst") } }
+    /// After the summary, wait a few seconds for the person to answer.
+    var followUp: Bool { didSet { Self.store(followUp, "followUp") } }
+    /// A tap and a notice when a request takes longer than two minutes.
+    var slowNotice: Bool { didSet { Self.store(slowNotice, "slowNotice") } }
     /// Larger reading text.
     var bigText: Bool { didSet { Self.store(bigText, "bigText") } }
 
@@ -35,6 +41,9 @@ final class AppSettings {
         let saved = d.double(forKey: Self.prefix + "speed")
         speed = Self.speeds.contains(saved) ? saved : 1.25
         ownVoices = d.object(forKey: Self.prefix + "ownVoices") as? Bool ?? true
+        briefFirst = d.object(forKey: Self.prefix + "briefFirst") as? Bool ?? true
+        followUp = d.object(forKey: Self.prefix + "followUp") as? Bool ?? true
+        slowNotice = d.object(forKey: Self.prefix + "slowNotice") as? Bool ?? false
         bigText = d.object(forKey: Self.prefix + "bigText") as? Bool ?? false
         voiceTarget = d.string(forKey: Self.prefix + "voiceTarget") ?? "tuca"
     }

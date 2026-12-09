@@ -85,13 +85,13 @@ extension AppModel {
         }
         Haptics.click()
         switch intent {
-        case .command(let preset):
+        case .command(let preset, let replyTo):
             let target = preset ?? heard.to.agentId
             let body = preset != nil ? text : (heard.to.rest.isEmpty ? text : heard.to.rest)
             if heard.to.missing == true {
                 showNotice("O agente escolhido não está mais disponível. Foi para o Tuca.")
             }
-            screen = .route(RoutePlan(text: body, agentId: target, by: preset == nil ? heard.to.by : nil, via: heard.to.via))
+            screen = .route(RoutePlan(text: body, agentId: target, by: preset == nil ? heard.to.by : nil, via: heard.to.via, replyTo: replyTo))
         case .decide(let id):
             guard let verdict = YesNo.decision(text) else {
                 showNotice("Diga “pode” ou “não”")
@@ -146,18 +146,20 @@ extension AppModel {
 
     // MARK: Say
 
-    func say(_ text: String, agentId: String?) async {
+    func say(_ text: String, agentId: String?, replyTo: String? = nil) async {
         guard let api, !busy else { return }
         busy = true
         defer { busy = false }
         do {
-            _ = try await api.say(SayRequest(text: text, agentId: agentId))
+            let sent = try await api.say(SayRequest(text: text, agentId: agentId, replyTo: replyTo))
             Haptics.success()
+            trackAsk(id: sent.messageId, agentId: agentId, text: text)
+            beginHold()
             lastDelivery = Delivery(agentId: agentId, at: Date())
-            screen = .sent(agentId: agentId)
+            screen = .sent(agentId: agentId, asked: text)
             Task { await refresh() }
         } catch {
-            handle(error, fallback: .compose(draft: text, agentId: agentId))
+            handle(error, fallback: .compose(draft: text, agentId: agentId, replyTo: replyTo))
         }
     }
 }

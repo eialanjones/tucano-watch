@@ -9,9 +9,18 @@ private struct LossyPendingItem: Decodable {
     }
 }
 
+/// Decodes one ask, or nil when its shape is unknown to this app build.
+private struct LossyAsk: Decodable {
+    let ask: WatchAsk?
+
+    init(from decoder: Decoder) throws {
+        ask = try? WatchAsk(from: decoder)
+    }
+}
+
 /// A newer server may send item types this app does not know yet: skip those instead of failing the whole state.
 extension WatchState {
-    private enum Keys: String, CodingKey { case me, agents, pending, replies }
+    private enum Keys: String, CodingKey { case me, agents, pending, replies, asks }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
@@ -25,5 +34,6 @@ extension WatchState {
         pending = items
         // A malformed or missing summary never fails the whole state.
         replies = (try? c.decodeIfPresent(WatchRepliesSummary.self, forKey: .replies)) ?? .empty
+        asks = (try? c.decodeIfPresent([LossyAsk].self, forKey: .asks))?.compactMap(\.ask)
     }
 }

@@ -33,17 +33,17 @@ struct SettingsView: View {
                 } footer: {
                     Text("Dizer um nome no começo (“Nina, …”) manda para esse agente.")
                 }
-                Section("Voz") {
-                    Toggle("Ler respostas em voz alta", isOn: $settings.voiceOn)
+                Section {
+                    earToggle("Falar sozinho com fone", "A resposta chega falando, se os fones estiverem no relógio.", $settings.voiceOn)
                         .disabled(!serverVoice)
-                        .tint(dim ? NightInk.moon.opacity(0.6) : nil)
+                    earToggle("Começar pelo resumo", "Primeiro o que você pediu e a ideia principal.", $settings.briefFirst)
+                    earToggle("Esperar minha resposta", "Depois da voz, uns segundos para você responder.", $settings.followUp)
+                    earToggle("Avisar se demorar", "Um toque no pulso se passar de 2 minutos.", $settings.slowNotice)
+                } header: {
+                    Text("Resposta no ouvido")
+                }
+                Section("Voz") {
                     status
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Quando ler")
-                        Text("Ao abrir uma resposta, com fones")
-                            .font(.system(size: 11, design: .rounded))
-                            .foregroundStyle(.secondary)
-                    }
                     Picker("Velocidade", selection: $settings.speed) {
                         ForEach(AppSettings.speeds, id: \.self) { Text(Self.speedLabel($0)).tag($0) }
                     }
@@ -120,6 +120,21 @@ struct SettingsView: View {
         Text(text)
             .font(.system(size: 11, design: .rounded))
             .foregroundStyle(.secondary)
+    }
+
+    /// A switch with one plain line under it saying what it does.
+    private func earToggle(_ title: String, _ detail: String, _ isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(detail)
+                    .font(.system(size: 11, design: .rounded))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .tint(dim ? NightInk.moon.opacity(0.6) : nil)
     }
 
     private func ownVoicesRow(_ isOn: Binding<Bool>) -> some View {

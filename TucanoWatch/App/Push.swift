@@ -18,13 +18,13 @@ enum Push {
         // The skill and reply buttons open the app: the decision always passes the 3 s window on the wrist.
         let skillApprove = UNNotificationAction(identifier: "skill-approve", title: "Aprovar", options: [.foreground])
         let skillView = UNNotificationAction(identifier: "skill-view", title: "Ver o que muda", options: [.foreground])
-        let readAll = UNNotificationAction(identifier: "read-all", title: "Ler tudo", options: [.foreground])
         let listen = UNNotificationAction(identifier: "listen", title: "Ouvir", options: [.foreground])
+        let respond = UNNotificationAction(identifier: "respond", title: "Responder", options: [.foreground])
         let categories: Set<UNNotificationCategory> = [
             UNNotificationCategory(identifier: "APPROVE", actions: [refuse, approve], intentIdentifiers: [], options: []),
             UNNotificationCategory(identifier: "OPEN", actions: [], intentIdentifiers: [], options: []),
             UNNotificationCategory(identifier: "ASK", actions: [answer], intentIdentifiers: [], options: []),
-            UNNotificationCategory(identifier: "DONE", actions: [readAll, listen], intentIdentifiers: [], options: []),
+            UNNotificationCategory(identifier: "DONE", actions: [listen, respond], intentIdentifiers: [], options: []),
             UNNotificationCategory(identifier: "SKILL", actions: [skillApprove, skillView], intentIdentifiers: [], options: []),
         ]
         UNUserNotificationCenter.current().setNotificationCategories(categories)

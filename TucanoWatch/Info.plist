@@ -21,6 +21,7 @@
 	<key>WKBackgroundModes</key>
 	<array>
 		<string>audio</string>
+		<string>mindfulness</string>
 	</array>
 </dict>
 </plist>

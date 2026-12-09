@@ -12,6 +12,9 @@ struct PushInfo: Sendable {
     var agentId: String?
     var skillId: String?
     var replyId: String?
+    /// On a DONE push that answers a request sent from the watch: its id and its text.
+    var askId: String?
+    var asked: String?
     var actionId: String?
     var text: String?
 
@@ -26,6 +29,8 @@ struct PushInfo: Sendable {
         agentId = info[PushKey.agentId] as? String
         skillId = info[PushKey.skillId] as? String
         replyId = info[PushKey.replyId] as? String
+        askId = info[PushKey.askId] as? String
+        asked = (info[PushKey.asked] as? String).flatMap { $0.isEmpty ? nil : String($0.prefix(80)) }
         self.actionId = actionId
         self.text = text
     }
@@ -35,13 +40,8 @@ extension AppModel {
     /// A push arrived while the app is open. Returns how the system should present it.
     func willPresent(_ info: PushInfo) async -> UNNotificationPresentationOptions {
         if info.category == "DONE" {
-            Haptics.notification()
-            if screen == .home {
-                screen = .done(DonePayload(agentId: info.agentId, body: info.body, replyId: info.replyId))
-            } else {
-                let name = agent(info.agentId)?.name ?? "O agente"
-                showNotice("\(name) terminou")
-            }
+            // Opens now, or waits for Home when the person is busy; either way it has its own haptic.
+            arrive(info.arrival, forced: false)
             await refresh()
             return []
         }
@@ -85,21 +85,31 @@ extension AppModel {
             guard let id = info.skillId, skill(id) != nil else { showNotice("Já resolvido"); return }
             // Nothing is approved from the banner itself: the 3 s window opens first.
             screen = .confirm(VoiceConfirm(word: "Aprovar", action: .approveSkill(id)))
-        case "read-all", "listen":
+        case "listen":
+            // The person asked to hear it: the answer opens and is read, with a failure shown if there are no headphones.
+            await refresh()
+            var payload = info.arrival
+            // Only an answer with a reply id can be read; without one it simply opens.
+            if payload.replyId != nil { payload.speak = .asked }
+            arrive(payload, forced: true)
+        case "respond":
+            await refresh()
+            if let id = info.replyId { markShown(id) }
+            startListening(.command(agentId: info.agentId, replyTo: info.replyId))
+        case "read-all":
             await refresh()
             guard let id = info.replyId else {
-                screen = .done(DonePayload(agentId: info.agentId, body: info.body, replyId: nil))
+                arrive(info.arrival, forced: true)
                 return
             }
-            let payload = ReplyPayload(id: id, agentId: info.agentId, preview: info.body)
-            screen = info.actionId == "listen" ? .readAloud(payload) : .reply(payload)
+            screen = .reply(ReplyPayload(id: id, agentId: info.agentId, preview: info.body))
         default:
             await refresh()
             switch info.category {
             case "SKILL":
                 if let id = info.skillId, skill(id) != nil { screen = .skill(id) }
             case "DONE":
-                screen = .done(DonePayload(agentId: info.agentId, body: info.body, replyId: info.replyId))
+                arrive(info.arrival, forced: true)
             case "ASK":
                 if let id = info.messageId, question(id) != nil { screen = .question(id) }
             default:

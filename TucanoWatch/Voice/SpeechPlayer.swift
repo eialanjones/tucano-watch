@@ -41,6 +41,8 @@ final class SpeechPlayer {
     private(set) var reply: WatchReply?
     /// Set while a briefing plays: one short clip per reply, in the order they are read (see SpeechPlayer+Brief).
     private(set) var briefItems: [WatchReplyItem]?
+    /// Set while the clip that answers a request plays: one clip, with an echo of the request (see SpeechPlayer+Brief).
+    private(set) var arrivalClip: ArrivalClip?
     private(set) var agentId: String?
     private(set) var partIndex = 0
     private(set) var hasHeadphones = false
@@ -48,10 +50,17 @@ final class SpeechPlayer {
     /// True while the voice sample from Settings is loading or playing.
     private(set) var testing = false
 
-    /// What to read: one reply in full, or a briefing made of one clip per reply.
+    /// The clip of one answer: its reply, and whether it opens with an echo of what the person asked.
+    struct ArrivalClip: Equatable {
+        let replyId: String
+        let withAsk: Bool
+    }
+
+    /// What to read: one reply in full, a briefing made of one clip per reply, or the one clip of an answer.
     enum Source {
         case reply(WatchReply, agentId: String?)
         case brief([WatchReplyItem])
+        case arrival(ArrivalClip, agentId: String?)
     }
 
     private struct Config {
@@ -69,6 +78,10 @@ final class SpeechPlayer {
     @ObservationIgnored private var sessionActive = false
     @ObservationIgnored private var remoteInstalled = false
     @ObservationIgnored private var autoRead: Set<String> = []
+    /// The reply an automatic start is for. It counts as read aloud only once the audio really began.
+    @ObservationIgnored private var autoPending: String?
+    /// Kept so the chime is not cut short by being released.
+    @ObservationIgnored private var chimePlayer: AVAudioPlayer?
     /// True when an audio interruption (a call, Siri) paused a part that was playing, so it may resume afterwards.
     @ObservationIgnored private var pausedByInterruption = false
     @ObservationIgnored private let bridge = FinishBridge()
@@ -86,7 +99,7 @@ final class SpeechPlayer {
 
     // MARK: Reading state
 
-    var partCount: Int { briefItems?.count ?? reply?.parts.count ?? 0 }
+    var partCount: Int { briefItems?.count ?? (arrivalClip != nil ? 1 : reply?.parts.count ?? 0) }
     var isActive: Bool { phase == .loading || phase == .playing || phase == .paused }
 
     /// How far into the current part the audio is, in media time, and how long the part lasts.
@@ -96,6 +109,9 @@ final class SpeechPlayer {
     func hasAutoRead(_ id: String) -> Bool { autoRead.contains(id) }
 
     func isReading(_ id: String) -> Bool { reply?.id == id && isActive }
+
+    /// This reply is the one being read (in full or as the answer's clip), whatever the phase.
+    func concerns(_ id: String) -> Bool { reply?.id == id || arrivalClip?.replyId == id }
 
     // MARK: Route
 
@@ -132,16 +148,21 @@ final class SpeechPlayer {
         refreshRoute()
         switch source {
         case .reply(let reply, let agentId):
-            if auto {
-                autoRead.insert(reply.id)
-                guard hasHeadphones, !reply.parts.isEmpty else { return }
-            }
+            // An automatic start that cannot play yet (no headphones) is not counted: it is tried again later.
+            if auto { guard hasHeadphones, !reply.parts.isEmpty else { return } }
+            autoPending = auto ? reply.id : nil
             self.reply = reply
             self.agentId = agentId
             briefRead = nil
         case .brief(let items):
             briefItems = items
             agentId = items.first?.agentId
+        case .arrival(let clip, let agentId):
+            if auto { guard hasHeadphones else { return } }
+            autoPending = auto ? clip.replyId : nil
+            arrivalClip = clip
+            self.agentId = agentId
+            briefRead = nil
         }
         partIndex = 0
         guard partCount > 0 else { phase = .finished; return }
@@ -172,6 +193,11 @@ final class SpeechPlayer {
         hasHeadphones = true
         prefetch(0)
         installRemote()
+        // A short chime tells the person the answer is about to be read, when nobody asked for it.
+        if auto, arrivalClip != nil {
+            await playChime()
+            guard gen == generation else { return }
+        }
         playPart(0)
     }
 
@@ -184,6 +210,10 @@ final class SpeechPlayer {
         phase = .idle
         reply = nil
         briefItems = nil
+        arrivalClip = nil
+        autoPending = nil
+        chimePlayer?.stop()
+        chimePlayer = nil
         agentId = nil
         config = nil
         testing = false
@@ -201,6 +231,9 @@ final class SpeechPlayer {
         if !sessionActive {
             if let items = briefItems {
                 startBrief(items, api: config.api, speed: config.speed, own: config.own, onRead: briefRead)
+            } else if let clip = arrivalClip {
+                startArrival(replyId: clip.replyId, agentId: agentId, withAsk: clip.withAsk, api: config.api,
+                             speed: config.speed, own: config.own, auto: false)
             } else if let reply {
                 start(reply, agentId: agentId, api: config.api, speed: config.speed, own: config.own, auto: false)
             }
@@ -272,10 +305,20 @@ final class SpeechPlayer {
         }
     }
 
+    /// Plays the two-note chime and waits for it to end. The session is already active on the headphones.
+    private func playChime() async {
+        guard let chime = try? AVAudioPlayer(data: SpeechChime.wav) else { return }
+        chime.volume = 0.7
+        guard chime.prepareToPlay(), chime.play() else { return }
+        chimePlayer = chime
+        try? await Task.sleep(for: .milliseconds(Int(chime.duration * 1000) + 40))
+        if chimePlayer === chime { chimePlayer = nil }
+    }
+
     // MARK: Parts
 
     private func playPart(_ index: Int) {
-        guard reply != nil || briefItems != nil, index >= 0, index < partCount else { return }
+        guard reply != nil || briefItems != nil || arrivalClip != nil, index >= 0, index < partCount else { return }
         generation &+= 1
         let gen = generation
         player?.stop()
@@ -308,6 +351,8 @@ final class SpeechPlayer {
             } else {
                 guard next.play() else { throw APIError.badResponse }
                 phase = .playing
+                // Now it really plays: an automatic start counts as done and is not tried again.
+                if let id = autoPending { autoRead.insert(id); autoPending = nil }
             }
             player = next
             updateNowPlaying()
@@ -345,6 +390,11 @@ final class SpeechPlayer {
 
     private func fetchTask(_ index: Int) -> Task<Data, Error> {
         if let task = fetches[index] { return task }
+        if let config, let clip = arrivalClip, index == 0 {
+            let task = Task { try await config.api.speechBrief(reply: clip.replyId, own: config.own, ask: clip.withAsk) }
+            fetches[index] = task
+            return task
+        }
         if let config, let items = briefItems, items.indices.contains(index) {
             let id = items[index].id
             let task = Task { try await config.api.briefSpeech(reply: id, own: config.own) }

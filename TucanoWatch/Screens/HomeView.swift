@@ -13,7 +13,7 @@ struct HomeView: View {
 
     /// A little smaller while a pill is up, so the pill can sit below the system clock and everything still fits.
     private var orbSize: CGFloat { compact ? (hasPill ? 68 : 84) : (hasPill ? 92 : 104) }
-    private var hasPill: Bool { !model.pending.isEmpty || unread > 0 }
+    private var hasPill: Bool { !model.pending.isEmpty || model.currentAsk != nil || unread > 0 }
 
     /// 41/42 mm watches: the orbiters sit closer so they stay inside the screen.
     private var compact: Bool { WKInterfaceDevice.current().screenBounds.width < 190 }
@@ -42,7 +42,7 @@ struct HomeView: View {
                     }
                 Spacer(minLength: 0)
                 // Hidden on small watches when the "esperando você" pill is up, so the footer never gets pushed off.
-                if !(compact && (!model.pending.isEmpty || unread > 0)) {
+                if !(compact && hasPill) {
                     usageHint
                         .allowsHitTesting(false)
                 }
@@ -101,6 +101,9 @@ struct HomeView: View {
                 .overlay { if dim { Capsule().stroke(NightInk.ember, lineWidth: 1) } }
             }
             .buttonStyle(.plain)
+        } else if let ask = model.currentAsk {
+            // Something the person asked is being worked on: more useful than "N respostas novas".
+            AskPill(ask: ask, agent: model.agent(ask.agentId))
         } else if unread > 0 {
             repliesPill
         }
@@ -133,7 +136,7 @@ struct HomeView: View {
     private var tucaMode: TucaMode {
         if model.connection == .offline { return .offline }
         if celebration != nil { return .delivered }
-        return model.pending.isEmpty ? .idle : .waiting
+        return model.pending.isEmpty && model.currentAsk == nil ? .idle : .waiting
     }
 
     /// The toucan with the working agents orbiting it: those on the far half of the orbit pass behind, the rest in front.
@@ -212,7 +215,7 @@ struct HomeView: View {
     /// Where the toucan looks: toward the pill when someone waits, otherwise at the first working agent
     /// (glancing at the person for 1.6 s out of every 9 s).
     private func gaze(t: Double, offsets: [CGPoint], eye: CGPoint) -> CGVector? {
-        if !model.pending.isEmpty { return CGVector(dx: 0.2, dy: -1) }
+        if !model.pending.isEmpty || model.currentAsk != nil { return CGVector(dx: 0.2, dy: -1) }
         guard let first = offsets.first else { return nil }
         if t.truncatingRemainder(dividingBy: 9) > 7.4 { return CGVector(dx: 0.1, dy: 0.15) }
         let dx = first.x - eye.x, dy = first.y - eye.y

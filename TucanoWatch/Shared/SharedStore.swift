@@ -25,7 +25,7 @@ enum SharedStore {
         UserDefaults(suiteName: groupID)?.removeObject(forKey: key)
     }
 
-    /// Widgets never show the command text, so it is not kept in the shared copy.
+    /// Widgets never show the command or request text, so it is not kept in the shared copy.
     private static func withoutCommands(_ state: WatchState) -> WatchState {
         let pending = state.pending.map { item -> PendingItem in
             guard case .approval(let a) = item else { return item }
@@ -34,6 +34,8 @@ enum SharedStore {
                 command: nil, conversation: a.conversation, at: a.at
             ))
         }
-        return WatchState(me: state.me, agents: state.agents, pending: pending, replies: state.replies)
+        // Only the agent and the time of a request are kept, never what was said.
+        let asks = state.asks?.map { WatchAsk(id: $0.id, agentId: $0.agentId, text: "", at: $0.at, state: $0.state, replyId: $0.replyId) }
+        return WatchState(me: state.me, agents: state.agents, pending: pending, replies: state.replies, asks: asks)
     }
 }

@@ -84,10 +84,16 @@ struct API: Sendable {
 
     /// The briefing clip of one reply (the agent's name and the start of the reply), as MP3.
     func briefSpeech(reply: String, own: Bool) async throws -> Data {
-        let query = [
+        try await speechBrief(reply: reply, own: own, ask: false)
+    }
+
+    /// The briefing clip of one reply. With `ask`, the clip starts with an echo of what the person asked.
+    func speechBrief(reply: String, own: Bool, ask: Bool) async throws -> Data {
+        var query = [
             URLQueryItem(name: "reply", value: reply),
             URLQueryItem(name: "own", value: own ? "1" : "0"),
         ]
+        if ask { query.append(URLQueryItem(name: "ask", value: "1")) }
         return try await bytes(request("GET", "/api/watch/speech/brief", query: query, accept: "audio/mpeg", timeout: 30))
     }
 

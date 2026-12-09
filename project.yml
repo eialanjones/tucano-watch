@@ -25,12 +25,16 @@ targets:
         # Keeps a reading aloud going with the wrist down.
         WKBackgroundModes:
           - audio
+          # Keeps the app running a few minutes after a spoken request so the answer can be read aloud with the wrist down.
+          - mindfulness
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
     entitlements:
       path: TucanoWatch/TucanoWatch.entitlements
       properties:
         aps-environment: development
+        # Time Sensitive Notifications: the answer to a request can break through a Focus.
+        com.apple.developer.usernotifications.time-sensitive: true
         com.apple.security.application-groups:
           - group.io.mentorfy.tucano.watch
     settings:

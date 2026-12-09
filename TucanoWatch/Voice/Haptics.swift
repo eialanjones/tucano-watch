@@ -8,4 +8,13 @@ enum Haptics {
     static func success() { WKInterfaceDevice.current().play(.success) }
     static func failure() { WKInterfaceDevice.current().play(.failure) }
     static func notification() { WKInterfaceDevice.current().play(.notification) }
+
+    /// Two quick taps: an answer to something the person asked has arrived. Its own feel, unlike the system alert.
+    static func arrival() {
+        click()
+        Task {
+            try? await Task.sleep(for: .milliseconds(170))
+            click()
+        }
+    }
 }

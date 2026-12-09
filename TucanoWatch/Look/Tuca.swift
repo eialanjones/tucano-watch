@@ -2,7 +2,8 @@ import SwiftUI
 
 /// What Tuca is doing.
 enum TucaMode: Equatable, Sendable {
-    case idle, waiting, listening, writing, delivered, offline
+    /// `flying`: off to deliver a request (tilted, fluttering). `speaking`: the lower beak opens and closes while the voice plays.
+    case idle, waiting, listening, writing, delivered, offline, flying, speaking
 }
 
 /// Tuca, the toucan from the app icon, as the voice presence: a cream disc with the bird inside,
@@ -117,6 +118,8 @@ private struct TucaPose: Sendable {
     var zzs = false
     var night = false
     var waiting = false
+    /// Jaw opening in degrees (0 closed), turning the lower beak around the hinge.
+    var mouth = 0.0
     var still = false
     var time = 0.0
     var halo = Color.clear
@@ -157,7 +160,7 @@ private struct TucaFigure: View, Animatable {
         var p = TucaPose()
         p.still = still
         p.night = night
-        p.waiting = mode == .waiting
+        p.waiting = mode == .waiting || mode == .speaking
         p.time = t
         p.halo = halo
         var blinks = !still
@@ -184,6 +187,15 @@ private struct TucaFigure: View, Animatable {
                 p.rotation = 11 * sin(.pi * n) * (n < 0.5 ? 1 : 0.6)
                 p.hop = 2.5 * sin(.pi * n)
             }
+        case .flying:
+            p.scale = 1 + 0.03 * sin(t * 13)
+            p.rotation = -12 + 2 * sin(t * 9)
+            p.hop = still ? 0 : -2 * sin(t * 13)
+            blinks = false
+        case .speaking:
+            p.scale = 1 + 0.012 * breath
+            // A simple timed chatter, no audio metering: two slow beats overlap so it never looks mechanical.
+            p.mouth = still ? 5 : 15 * max(0, 0.6 * sin(t * 10) + 0.4 * sin(t * 6.3 + 1))
         case .offline:
             p.eye = .sleeping
             blinks = false
@@ -237,7 +249,7 @@ private extension TucaPose {
 
         if night {
             TucaNight.draw(in: &g, scale: scale, rotation: rotation, hop: hop,
-                           waiting: waiting, pupil: pupil, pupilRadius: pupilRadius)
+                           waiting: waiting, pupil: pupil, pupilRadius: pupilRadius, mouth: mouth)
             return
         }
 
@@ -292,7 +304,12 @@ private extension TucaPose {
             bird.stroke(G.sleepingEye(), with: .color(.white), style: StrokeStyle(lineWidth: 5, lineCap: .round))
         }
 
-        bird.fill(lower, with: .color(G.red))
+        // The lower beak turns around the jaw hinge: that is the whole talking motion.
+        var jaw = bird
+        jaw.translateBy(x: G.hinge.x, y: G.hinge.y)
+        jaw.rotate(by: .degrees(mouth))
+        jaw.translateBy(x: -G.hinge.x, y: -G.hinge.y)
+        jaw.fill(lower, with: .color(G.red))
         bird.fill(upper, with: .color(G.orange))
         var tip = bird
         tip.clip(to: upper)
