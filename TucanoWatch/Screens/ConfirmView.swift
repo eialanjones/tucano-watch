@@ -11,12 +11,14 @@ struct ConfirmView: View {
         case .approve(let id), .refuse(let id): model.agent(model.approval(id)?.agentId)
         case .answer(let id, _): model.agent(model.question(id)?.agentId)
         case .approveSkill(let id), .refuseSkill(let id): model.agent(model.skill(id)?.agentId)
+        case .acceptDelivery(let id), .sendBack(let id, _), .acceptTask(let id), .dismissTask(let id):
+            model.agent(model.need(id)?.agentId)
         }
     }
 
     private var isRefusal: Bool {
         switch confirm.action {
-        case .refuse, .refuseSkill: true
+        case .refuse, .refuseSkill, .dismissTask: true
         default: false
         }
     }

@@ -13,7 +13,7 @@ struct HomeView: View {
 
     /// A little smaller while a pill is up, so the pill can sit below the system clock and everything still fits.
     private var orbSize: CGFloat { compact ? (hasPill ? 68 : 84) : (hasPill ? 92 : 104) }
-    private var hasPill: Bool { !model.pending.isEmpty || unread > 0 }
+    private var hasPill: Bool { model.waitingCount > 0 || unread > 0 }
 
     /// 41/42 mm watches: the orbiters sit closer so they stay inside the screen.
     private var compact: Bool { WKInterfaceDevice.current().screenBounds.width < 190 }
@@ -42,7 +42,7 @@ struct HomeView: View {
                     }
                 Spacer(minLength: 0)
                 // Hidden on small watches when the "esperando você" pill is up, so the footer never gets pushed off.
-                if !(compact && (!model.pending.isEmpty || unread > 0)) {
+                if !(compact && (model.waitingCount > 0 || unread > 0)) {
                     usageHint
                         .allowsHitTesting(false)
                 }
@@ -81,7 +81,7 @@ struct HomeView: View {
 
     @ViewBuilder private var pill: some View {
         let waiting = model.state?.waitingAgents ?? []
-        if !model.pending.isEmpty {
+        if model.waitingCount > 0 {
             Button { model.openPending() } label: {
                 HStack(spacing: 6) {
                     HStack(spacing: -8) {
@@ -89,7 +89,7 @@ struct HomeView: View {
                             AvatarView(definition: agent.avatar, color: agent.tint, state: .waiting, size: 22)
                         }
                     }
-                    Text("\(model.pending.count) esperando você")
+                    Text("\(model.waitingCount) esperando você")
                         .font(.system(size: 12, weight: .semibold, design: .rounded))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -133,7 +133,7 @@ struct HomeView: View {
     private var tucaMode: TucaMode {
         if model.connection == .offline { return .offline }
         if celebration != nil { return .delivered }
-        return model.pending.isEmpty ? .idle : .waiting
+        return model.waitingCount == 0 ? .idle : .waiting
     }
 
     /// The toucan with the working agents orbiting it: those on the far half of the orbit pass behind, the rest in front.
@@ -212,7 +212,7 @@ struct HomeView: View {
     /// Where the toucan looks: toward the pill when someone waits, otherwise at the first working agent
     /// (glancing at the person for 1.6 s out of every 9 s).
     private func gaze(t: Double, offsets: [CGPoint], eye: CGPoint) -> CGVector? {
-        if !model.pending.isEmpty { return CGVector(dx: 0.2, dy: -1) }
+        if model.waitingCount > 0 { return CGVector(dx: 0.2, dy: -1) }
         guard let first = offsets.first else { return nil }
         if t.truncatingRemainder(dividingBy: 9) > 7.4 { return CGVector(dx: 0.1, dy: 0.15) }
         let dx = first.x - eye.x, dy = first.y - eye.y
@@ -253,7 +253,7 @@ struct HomeView: View {
         } label: {
             VStack(spacing: 3) {
                 if unread > 0 {
-                    Circle().fill(dim && !model.pending.isEmpty ? NightInk.moon.opacity(0.44) : Color.tucanoOrange).frame(width: 6, height: 6)
+                    Circle().fill(dim && model.waitingCount > 0 ? NightInk.moon.opacity(0.44) : Color.tucanoOrange).frame(width: 6, height: 6)
                 }
                 Image(systemName: "chevron.compact.left")
                     .font(.system(size: 11, weight: .bold))
@@ -297,6 +297,6 @@ struct HomeView: View {
     private var footerText: String {
         if model.connection == .offline { return "Sem conexão · toque pra tentar" }
         if let line = workingLine(model.state?.workingAgents ?? []) { return line }
-        return model.pending.isEmpty ? "Nada esperando você" : ""
+        return model.waitingCount == 0 ? "Nada esperando você" : ""
     }
 }

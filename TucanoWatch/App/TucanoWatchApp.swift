@@ -18,9 +18,16 @@ struct TucanoWatchApp: App {
                 .onOpenURL { model.open(url: $0) }
         }
         WKNotificationScene(controller: NotificationController.self, category: "APPROVE")
+        WKNotificationScene(controller: NotificationController.self, category: "RISK")
         WKNotificationScene(controller: NotificationController.self, category: "OPEN")
         WKNotificationScene(controller: NotificationController.self, category: "ASK")
+        WKNotificationScene(controller: NotificationController.self, category: "DELIVERY")
+        WKNotificationScene(controller: NotificationController.self, category: "TASK")
+        WKNotificationScene(controller: NotificationController.self, category: "HAND")
+        WKNotificationScene(controller: NotificationController.self, category: "FAIL")
+        WKNotificationScene(controller: NotificationController.self, category: "GOAL")
         WKNotificationScene(controller: NotificationController.self, category: "DONE")
+        WKNotificationScene(controller: NotificationController.self, category: "DIGEST")
         WKNotificationScene(controller: NotificationController.self, category: "SKILL")
     }
 }

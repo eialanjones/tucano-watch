@@ -65,6 +65,38 @@ struct RootView: View {
         case .done(let payload): DoneView(payload: payload)
         case .decided(let info): DecidedView(info: info)
         case .compose(let draft, let agentId): ComposeView(draft: draft, agentId: agentId)
+        case .delivery(let id): needScreen(id) { DeliveryView(need: $0) }
+        case .task(let id): needScreen(id) { TaskSuggestionView(need: $0) }
+        case .raisedHand(let id): needScreen(id) { RaisedHandView(need: $0) }
+        case .failure(let id): needScreen(id) { FailureView(need: $0) }
+        case .goal(let id): needScreen(id) { GoalAlertView(need: $0) }
+        case .digest(let noticeId): DigestView(noticeId: noticeId)
+        case .notices: noticesScreen
+        }
+    }
+
+    /// Avisos opened from Home: its own stack, so the sub-settings push, and a close button back to Home.
+    private var noticesScreen: some View {
+        NavigationStack {
+            NoticesView()
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Fechar") { model.screen = .home }
+                    }
+                }
+        }
+        .nightInkRoot()
+    }
+
+    /// An attention screen for one need. When the need is gone (resolved somewhere else) the queue takes over.
+    @ViewBuilder private func needScreen<Content: View>(_ id: String, @ViewBuilder _ build: (WatchNeed) -> Content) -> some View {
+        if let need = model.need(id) {
+            build(need)
+        } else {
+            Color.clear.onAppear {
+                model.showNotice("Já resolvido")
+                model.advanceAttention()
+            }
         }
     }
 

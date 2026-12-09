@@ -9,9 +9,14 @@ private struct LossyPendingItem: Decodable {
     }
 }
 
+private struct LossyNeed: Decodable {
+    let need: WatchNeed?
+    init(from decoder: Decoder) throws { need = try? WatchNeed(from: decoder) }
+}
+
 /// A newer server may send item types this app does not know yet: skip those instead of failing the whole state.
 extension WatchState {
-    private enum Keys: String, CodingKey { case me, agents, pending, replies }
+    private enum Keys: String, CodingKey { case me, agents, pending, replies, needs }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
@@ -25,5 +30,7 @@ extension WatchState {
         pending = items
         // A malformed or missing summary never fails the whole state.
         replies = (try? c.decodeIfPresent(WatchRepliesSummary.self, forKey: .replies)) ?? .empty
+        // Needs decode one by one: a malformed need is dropped, never the whole list or the state.
+        needs = try? c.decodeIfPresent([LossyNeed].self, forKey: .needs)?.compactMap(\.need)
     }
 }

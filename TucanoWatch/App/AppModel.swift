@@ -32,6 +32,8 @@ final class AppModel {
     let pairing = Pairing()
     // Replies inbox, its toast and what the toast last saw (see AppModel+Replies).
     let replies = RepliesStore()
+    /// The notice preferences as the server holds them (see AppModel+Prefs).
+    let noticePrefs = NoticePrefsStore()
     var replyToast: WatchReplyItem?
     @ObservationIgnored var replyToastTask: Task<Void, Never>?
     @ObservationIgnored var lastLatestReply: (id: String?, at: Double)?
@@ -47,6 +49,10 @@ final class AppModel {
     private var noticeTask: Task<Void, Never>?
     /// Items decided or answered on this watch. Kept out of refreshed state until the server stops listing them.
     private var settledIDs = Set<String>()
+    /// Ids of raised-hand, failure and goal needs the person marked "Ok, visto" (see AppModel+Attention).
+    var seenNeedIDs = Set(UserDefaults.standard.stringArray(forKey: "attention.seenNeeds") ?? [])
+    /// Set when the digest should start reading aloud as soon as its screen opens (the "Ouvir o resumo" button).
+    var digestAutoListen = false
     private var pushUploadFailed = false
     private var pushRetried = false
     #if DEBUG
@@ -101,6 +107,7 @@ final class AppModel {
         case .approval(let a): .approval(a.id)
         case .question(let q): .question(q.id)
         case .skill(let k): .skill(k.id)
+        case .unknown: .home
         }
     }
 
@@ -108,7 +115,9 @@ final class AppModel {
 
     /// After finishing something: the next waiting item, or Home.
     func advance() {
-        if let first = pending.first {
+        if state?.needs != nil {
+            advanceAttention()
+        } else if let first = pending.first {
             screen = screen(for: first)
         } else {
             screen = .home
@@ -117,8 +126,10 @@ final class AppModel {
 
     func openPending() {
         Haptics.click()
-        if pending.count > 1 {
+        if waitingCount > 1 {
             screen = .queue
+        } else if state?.needs != nil {
+            if let first = needs.first { screen = screen(for: first) }
         } else if let first = pending.first {
             screen = screen(for: first)
         }
@@ -157,15 +168,21 @@ final class AppModel {
         do {
             let fresh = try await api.state()
             connection = .online
+            #if DEBUG
+            let visible = DebugLaunch.injectingSampleNeeds(into: hidingSettled(in: fresh))
+            #else
             let visible = hidingSettled(in: fresh)
+            #endif
             if visible != state {
                 state = visible
                 SharedStore.save(visible)
+                writeAttentionSnapshot()
                 WidgetCenter.shared.reloadAllTimelines()
             }
             if screen == .offline { screen = .home }
             noticeNewReply(visible.replies)
             reconcileScreen()
+            refreshAttention()
             #if DEBUG
             if !debugScreenApplied { debugScreenApplied = true; applyDebugScreen() }
             #endif
@@ -185,9 +202,10 @@ final class AppModel {
 
     /// Drops settled items from a fresh state. An id leaves the set once the server no longer lists it.
     private func hidingSettled(in fresh: WatchState) -> WatchState {
-        settledIDs.formIntersection(Set(fresh.pending.map(\.id)))
+        settledIDs.formIntersection(Set(fresh.pending.map(\.id)).union((fresh.needs ?? []).map(\.settleKey)))
         let pending = fresh.pending.filter { !settledIDs.contains($0.id) }
-        return WatchState(me: fresh.me, agents: fresh.agents, pending: pending, replies: fresh.replies)
+        let needs = fresh.needs?.filter { !settledIDs.contains($0.settleKey) }
+        return WatchState(me: fresh.me, agents: fresh.agents, pending: pending, replies: fresh.replies, needs: needs)
     }
 
     /// Leaves a decision/question screen whose item was resolved somewhere else.
@@ -271,7 +289,7 @@ final class AppModel {
         let env = "production"
         #endif
         do {
-            try await api.registerPush(PushRequest(token: pushToken, env: env))
+            try await api.registerPush(PushRequest(token: pushToken, env: env, tz: TimeZone.current.identifier, locale: Locale.current.identifier))
             pushUploadFailed = false
         } catch {
             pushUploadFailed = true
@@ -325,7 +343,7 @@ final class AppModel {
     func settle(_ itemID: String) {
         settledIDs.insert(itemID)
         guard let current = state else { return }
-        state = WatchState(me: current.me, agents: current.agents, pending: current.pending.filter { $0.id != itemID }, replies: current.replies)
+        state = WatchState(me: current.me, agents: current.agents, pending: current.pending.filter { $0.id != itemID }, replies: current.replies, needs: current.needs?.filter { $0.settleKey != itemID })
     }
 
     /// Applies a change to the replies summary at once (a reply read on the watch), and keeps the widgets in step.
@@ -333,7 +351,7 @@ final class AppModel {
         guard let current = state else { return }
         let next = change(current.replies)
         guard next != current.replies else { return }
-        let updated = WatchState(me: current.me, agents: current.agents, pending: current.pending, replies: next)
+        let updated = WatchState(me: current.me, agents: current.agents, pending: current.pending, replies: next, needs: current.needs)
         state = updated
         SharedStore.save(updated)
         WidgetCenter.shared.reloadAllTimelines()

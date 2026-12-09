@@ -61,6 +61,7 @@ extension AppModel {
         case .decide(let id): .approval(id)
         case .answer(let id): .question(id)
         case .skill(let id): .skill(id)
+        case .delivery(let id): .delivery(id)
         }
     }
 }

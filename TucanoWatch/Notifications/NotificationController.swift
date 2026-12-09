@@ -6,6 +6,8 @@ struct NotificationContent {
     var title = ""
     var body = ""
     var agent: WatchAgent?
+    /// Plain-language reason this notice was sent; empty when the server did not send one.
+    var why = ""
 }
 
 struct NotificationView: View {
@@ -21,15 +23,29 @@ struct NotificationView: View {
                 if !content.body.isEmpty {
                     Text(content.body)
                         .font(.system(size: 12, design: .rounded))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.secondary)
+                        .nightPrivate()
+                        .privacySensitive()
+                }
+                if !content.why.isEmpty {
+                    Text("Por que recebi isto?")
+                        .font(.system(size: 9, weight: .bold, design: .rounded).smallCaps())
+                        .foregroundStyle(Color.secondary)
+                        .padding(.top, 4)
+                    Text(content.why)
+                        .font(.system(size: 11, design: .rounded))
+                        .foregroundStyle(Color.secondary)
+                        .nightPrivate()
+                        .privacySensitive()
                 }
             }
             Spacer(minLength: 0)
         }
+        .nightInkRoot()
     }
 }
 
-/// One controller serves APPROVE, OPEN, ASK, DONE and SKILL; the system adds the category buttons.
+/// One controller serves every category (`Push.categoryIds`); the system adds the category buttons.
 final class NotificationController: WKUserNotificationHostingController<NotificationView> {
     private var content = NotificationContent()
 
@@ -47,6 +63,16 @@ final class NotificationController: WKUserNotificationHostingController<Notifica
         if agentId == nil, let id = info[PushKey.skillId] as? String {
             agentId = state?.pending.first { $0.id == "s:" + id }?.agentId
         }
-        content = NotificationContent(title: c.title, body: c.body, agent: state?.agent(agentId))
+        let agent = state?.agent(agentId)
+        let why = (info[PushKey.why] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        content = NotificationContent(title: c.title, body: c.body, agent: agent, why: why)
+        // The buttons of the category. "Silenciar <Agente> 1 h" comes with the agent id, named from the cached
+        // agent when there is one, and the generic label otherwise.
+        let actions = Push.actions(for: c.categoryIdentifier, agentName: agent?.name)
+        // Mute needs the agent the push itself names (`muteAgent` reads it from there).
+        let pushedAgent = info[PushKey.agentId] as? String != nil
+        notificationActions = pushedAgent
+            ? actions
+            : actions.filter { $0.identifier != Push.muteActionId }
     }
 }

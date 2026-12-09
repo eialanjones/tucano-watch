@@ -143,7 +143,7 @@ struct SkillView: View {
     private var later: some View {
         VStack(spacing: 0) {
             quiet("ou diga “aprova”") { model.startListening(.skill(id: skill.id)) }
-            quiet("Deixar para depois") { model.screen = model.pending.count > 1 ? .queue : .home }
+            quiet("Deixar para depois") { model.screen = model.waitingCount > 1 ? .queue : .home }
         }
     }
 

@@ -20,6 +20,13 @@ struct SettingsView: View {
             List {
                 Section {
                     NavigationLink {
+                        NoticesView()
+                    } label: {
+                        Text("Avisos")
+                    }
+                }
+                Section {
+                    NavigationLink {
                         VoiceTargetView()
                     } label: {
                         HStack {

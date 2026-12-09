@@ -5,6 +5,8 @@ enum ListenIntent: Hashable, Sendable {
     case decide(approvalId: String)
     case answer(questionId: String)
     case skill(id: String)
+    /// Spoken accept, or what to send back, for a delivery (the id is the `WatchNeed.id`).
+    case delivery(needId: String)
 }
 
 struct RoutePlan: Hashable, Sendable {
@@ -24,6 +26,11 @@ struct VoiceConfirm: Hashable, Sendable {
         case answer(id: String, text: String)
         case approveSkill(String)
         case refuseSkill(String)
+        /// Attention decisions: the id is the `WatchNeed.id` (the server id is its `ref`).
+        case acceptDelivery(id: String)
+        case sendBack(id: String, note: String)
+        case acceptTask(id: String)
+        case dismissTask(id: String)
     }
     let word: String
     let action: Action
@@ -77,13 +84,21 @@ enum Screen: Hashable {
     case done(DonePayload)
     case decided(DecidedInfo)
     case compose(draft: String, agentId: String?)
+    // Attention: the value is the `WatchNeed.id` (the notice id for `.digest`).
+    case delivery(String)
+    case task(String)
+    case raisedHand(String)
+    case failure(String)
+    case goal(String)
+    case digest(String)
+    case notices
 }
 
 extension Screen {
     /// Screens where a reading aloud may go on. Any other screen ends it.
     var keepsReading: Bool {
         switch self {
-        case .done, .reply, .readAloud, .briefing: true
+        case .done, .reply, .readAloud, .briefing, .digest: true
         default: false
         }
     }

@@ -120,6 +120,32 @@ struct API: Sendable {
         return try await bytes(request("GET", "/api/watch/speech/sample", query: query, accept: "audio/mpeg", timeout: 30))
     }
 
+    // MARK: Attention
+
+    func prefs() async throws -> WatchPrefs {
+        try await call(request("GET", "/api/watch/prefs"))
+    }
+
+    func savePrefs(_ patch: PrefsPatch?, device: DeviceAttention? = nil, clearDevice: Bool = false) async throws -> WatchPrefs {
+        try await call(request("PUT", "/api/watch/prefs", json: SavePrefsRequest(prefs: patch, device: device, clearDevice: clearDevice)))
+    }
+
+    func mute(_ body: MuteRequest) async throws {
+        let _: OkResponse = try await call(request("POST", "/api/watch/mute", json: body))
+    }
+
+    func noticeWhy(id: String) async throws -> WhyResponse {
+        try await call(request("GET", "/api/watch/notices/\(id)/why"))
+    }
+
+    func decideTask(id: String, _ body: TaskDecision) async throws {
+        let _: OkResponse = try await call(request("POST", "/api/watch/tasks/\(id)", json: body))
+    }
+
+    func decideDelivery(id: String, _ body: DeliveryDecision) async throws {
+        let _: OkResponse = try await call(request("POST", "/api/watch/deliveries/\(id)", json: body))
+    }
+
     func registerPush(_ body: PushRequest) async throws {
         let _: OkResponse = try await call(request("POST", "/api/watch/push", json: body))
     }

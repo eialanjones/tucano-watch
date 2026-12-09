@@ -13,6 +13,8 @@ enum YesNo {
         "5": 4, "cinco": 4, "quinta": 4, "quinto": 4,
     ]
     private static let fillers: Set<String> = ["a", "o", "opcao", "numero", "letra", "quero"]
+    private static let deliveryAccept: Set<String> = ["aceito", "aceita", "aceitar", "pode", "sim", "ok", "beleza"]
+    private static let deliveryReturn: Set<String> = ["devolve", "devolver", "devolvo", "nao"]
 
     static func words(_ text: String) -> [String] {
         let folded = text.lowercased().folding(options: .diacriticInsensitive, locale: Locale(identifier: "pt_BR"))
@@ -25,6 +27,18 @@ enum YesNo {
         if w.contains(where: no.contains) { return false }
         if w.contains(where: yes.contains) { return true }
         return nil
+    }
+
+    /// A short "aceito" (up to two words) accepts a delivery.
+    static func acceptsDelivery(_ text: String) -> Bool {
+        let w = words(text)
+        return w.count <= 2 && w.contains(where: deliveryAccept.contains)
+    }
+
+    /// Only "devolve" or "não", with nothing else: the person has not said what to adjust.
+    static func isBareReturn(_ text: String) -> Bool {
+        let w = words(text)
+        return w.count <= 1 && w.contains(where: deliveryReturn.contains)
     }
 
     /// Index of the picked option for short answers like "a 1", "dois", "segunda".

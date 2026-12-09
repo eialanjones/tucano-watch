@@ -6,9 +6,17 @@ struct WatchSnapshot: Codable, Sendable {
     let savedAt: Date
 }
 
+/// What the widgets need about the attention queue: how many things wait, and the top few.
+struct AttentionSnapshot: Codable, Sendable {
+    let total: Int
+    let top: [WatchNeed]
+}
+
 enum SharedStore {
     static let groupID = "group.io.mentorfy.tucano.watch"
     private static let key = "snapshot.v1"
+    private static let attentionKey = "attention.v1"
+    static let attentionTopLimit = 5
 
     static func save(_ state: WatchState) {
         guard let defaults = UserDefaults(suiteName: groupID),
@@ -21,8 +29,27 @@ enum SharedStore {
         return try? JSONDecoder().decode(WatchSnapshot.self, from: data)
     }
 
+    /// The widgets only show the count and each title, so the reasons and details are not kept in the group.
+    static func saveAttention(total: Int, top: [WatchNeed]) {
+        let titles = top.prefix(attentionTopLimit).map { need -> WatchNeed in
+            var copy = need
+            copy.why = nil
+            copy.detail = nil
+            return copy
+        }
+        guard let defaults = UserDefaults(suiteName: groupID),
+              let data = try? JSONEncoder().encode(AttentionSnapshot(total: total, top: titles)) else { return }
+        defaults.set(data, forKey: attentionKey)
+    }
+
+    static func loadAttention() -> AttentionSnapshot? {
+        guard let data = UserDefaults(suiteName: groupID)?.data(forKey: attentionKey) else { return nil }
+        return try? JSONDecoder().decode(AttentionSnapshot.self, from: data)
+    }
+
     static func clear() {
         UserDefaults(suiteName: groupID)?.removeObject(forKey: key)
+        UserDefaults(suiteName: groupID)?.removeObject(forKey: attentionKey)
     }
 
     /// Widgets never show the command text, so it is not kept in the shared copy.

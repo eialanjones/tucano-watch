@@ -78,12 +78,15 @@ enum PendingItem: Codable, Identifiable, Hashable, Sendable {
     case approval(PendingApproval)
     case question(PendingQuestion)
     case skill(PendingSkill)
+    /// A type this build does not know yet. Kept (never thrown on) so one new item cannot break the whole state.
+    case unknown(String)
 
     var id: String {
         switch self {
         case .approval(let a): "a:" + a.id
         case .question(let q): "q:" + q.id
         case .skill(let s): "s:" + s.id
+        case .unknown(let type): "u:" + type
         }
     }
 
@@ -93,6 +96,7 @@ enum PendingItem: Codable, Identifiable, Hashable, Sendable {
         case .approval(let a): a.agentId
         case .question(let q): q.agentId
         case .skill(let s): s.agentId
+        case .unknown: nil
         }
     }
 
@@ -104,7 +108,7 @@ enum PendingItem: Codable, Identifiable, Hashable, Sendable {
         case "approval": self = .approval(try PendingApproval(from: decoder))
         case "question": self = .question(try PendingQuestion(from: decoder))
         case "skill": self = .skill(try PendingSkill(from: decoder))
-        default: throw DecodingError.dataCorruptedError(forKey: .type, in: try decoder.container(keyedBy: CodingKeys.self), debugDescription: "unknown type \(type)")
+        default: self = .unknown(type)
         }
     }
 
@@ -114,6 +118,7 @@ enum PendingItem: Codable, Identifiable, Hashable, Sendable {
         case .approval(let a): try c.encode("approval", forKey: .type); try a.encode(to: encoder)
         case .question(let q): try c.encode("question", forKey: .type); try q.encode(to: encoder)
         case .skill(let s): try c.encode("skill", forKey: .type); try s.encode(to: encoder)
+        case .unknown(let type): try c.encode(type, forKey: .type)
         }
     }
 }
@@ -142,6 +147,8 @@ struct WatchState: Codable, Hashable, Sendable {
     let pending: [PendingItem] // newest first; risk on top
     /// The replies inbox summary. An older server omits it: nothing unread.
     var replies: WatchRepliesSummary = .empty
+    /// What needs the person, ranked by the server. An older server omits it: the app falls back to `pending`.
+    var needs: [WatchNeed]? = nil
 }
 
 struct DecideRequest: Codable, Sendable {
@@ -187,6 +194,9 @@ struct SayResponse: Codable, Sendable {
 struct PushRequest: Codable, Sendable {
     let token: String
     let env: String // "production" | "sandbox"
+    /// IANA time zone of the watch, for quiet hours and the daily summary. An older server ignores it.
+    var tz: String? = nil
+    var locale: String? = nil
 }
 
 struct OkResponse: Codable, Sendable { let ok: Bool }
@@ -199,7 +209,7 @@ struct PairStart: Codable, Sendable {
 
 struct PairKey: Codable, Sendable { let key: String }
 
-// Push payload keys the server puts next to `aps` (categories: APPROVE, OPEN, ASK, DONE, SKILL).
+// Push payload keys the server puts next to `aps` (categories: APPROVE, RISK, OPEN, ASK, DELIVERY, TASK, HAND, FAIL, GOAL, DONE, DIGEST, SKILL).
 enum PushKey {
     static let approvalId = "approvalId"
     static let kind = "kind"
@@ -207,4 +217,10 @@ enum PushKey {
     static let agentId = "agentId"
     static let skillId = "skillId"
     static let replyId = "replyId"
+    static let type = "type"
+    static let level = "level"
+    static let why = "why"
+    static let noticeId = "noticeId"
+    static let taskId = "taskId"
+    static let conversationId = "conversationId"
 }

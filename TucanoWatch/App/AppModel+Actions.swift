@@ -108,6 +108,17 @@ extension AppModel {
             } else {
                 screen = .confirm(VoiceConfirm(word: text, action: .answer(id: id, text: text)))
             }
+        case .delivery(let needId):
+            guard need(needId) != nil else { advance(); return }
+            if YesNo.acceptsDelivery(text) {
+                screen = .confirm(VoiceConfirm(word: "Aceitar", action: .acceptDelivery(id: needId)))
+            } else if YesNo.isBareReturn(text) {
+                showNotice("Diga também o que ajustar.")
+                Haptics.failure()
+                screen = back
+            } else {
+                screen = .confirm(VoiceConfirm(word: text, action: .sendBack(id: needId, note: text)))
+            }
         case .skill(let id):
             guard skill(id) != nil else { advance(); return }
             guard let verdict = YesNo.decision(text) else {
@@ -126,6 +137,8 @@ extension AppModel {
         case .approve(let id), .refuse(let id): screen = .approval(id)
         case .answer(let id, _): screen = .question(id)
         case .approveSkill(let id), .refuseSkill(let id): screen = .skill(id)
+        case .acceptDelivery(let id), .sendBack(let id, _): screen = .delivery(id)
+        case .acceptTask(let id), .dismissTask(let id): screen = .task(id)
         }
     }
 
@@ -141,6 +154,14 @@ extension AppModel {
             if let k = skill(id) { await decideSkill(k, approve: true) } else { advance() }
         case .refuseSkill(let id):
             if let k = skill(id) { await decideSkill(k, approve: false) } else { advance() }
+        case .acceptDelivery(let id):
+            if let n = need(id) { await decideDelivery(n, accepted: true, note: nil) } else { advance() }
+        case .sendBack(let id, let note):
+            if let n = need(id) { await decideDelivery(n, accepted: false, note: note) } else { advance() }
+        case .acceptTask(let id):
+            if let n = need(id) { await decideSuggestedTask(n, accept: true) } else { advance() }
+        case .dismissTask(let id):
+            if let n = need(id) { await decideSuggestedTask(n, accept: false) } else { advance() }
         }
     }
 

@@ -6,6 +6,7 @@ extension PendingItem {
         case .approval(let a): a.title
         case .question(let q): q.question
         case .skill(let s): s.title
+        case .unknown: ""
         }
     }
 
@@ -18,7 +19,8 @@ extension PendingItem {
 extension WatchState {
     /// Risk first, then the server order (newest first).
     var sortedPending: [PendingItem] {
-        pending.filter(\.isRisk) + pending.filter { !$0.isRisk }
+        let known = pending.filter { if case .unknown = $0 { false } else { true } }
+        return known.filter(\.isRisk) + known.filter { !$0.isRisk }
     }
 
     /// Distinct agents that are waiting on the person, in queue order.

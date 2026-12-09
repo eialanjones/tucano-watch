@@ -17,6 +17,8 @@ final class AppSettings {
     var ownVoices: Bool { didSet { Self.store(ownVoices, "ownVoices") } }
     /// Larger reading text.
     var bigText: Bool { didSet { Self.store(bigText, "bigText") } }
+    /// Each kind of notice has its own vibration while the app is open (Haptics.signature reads the same key).
+    var hapticSignatures: Bool { didSet { Self.store(hapticSignatures, "hapticSignatures") } }
 
     /// Where speech goes when no agent is named: "tuca" (default), "auto" (the router) or "agent:<id>".
     var voiceTarget: String { didSet { Self.store(voiceTarget, "voiceTarget") } }
@@ -36,6 +38,7 @@ final class AppSettings {
         speed = Self.speeds.contains(saved) ? saved : 1.25
         ownVoices = d.object(forKey: Self.prefix + "ownVoices") as? Bool ?? true
         bigText = d.object(forKey: Self.prefix + "bigText") as? Bool ?? false
+        hapticSignatures = d.object(forKey: Self.prefix + "hapticSignatures") as? Bool ?? true
         voiceTarget = d.string(forKey: Self.prefix + "voiceTarget") ?? "tuca"
     }
 

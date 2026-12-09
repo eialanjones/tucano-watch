@@ -31,6 +31,7 @@ targets:
       path: TucanoWatch/TucanoWatch.entitlements
       properties:
         aps-environment: development
+        com.apple.developer.usernotifications.time-sensitive: true
         com.apple.security.application-groups:
           - group.io.mentorfy.tucano.watch
     settings:

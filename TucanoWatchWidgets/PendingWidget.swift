@@ -4,8 +4,17 @@ import WidgetKit
 struct PendingEntry: TimelineEntry {
     let date: Date
     let state: WatchState?
+    /// The attention total the app wrote for the widgets, when there is one.
+    let attentionTotal: Int? = SharedStore.loadAttention()?.total
 
-    var count: Int { state?.pending.count ?? 0 }
+    /// What waits on the person: the attention total, else the pending items the app knows how to open.
+    var count: Int {
+        if let attentionTotal { return attentionTotal }
+        return (state?.pending ?? []).filter { item in
+            if case .unknown = item { return false }
+            return true
+        }.count
+    }
 
     /// Pushes the widget up in the Smart Stack while something waits on the person.
     var relevance: TimelineEntryRelevance? {
