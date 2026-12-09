@@ -5,6 +5,8 @@ import WatchKit
 struct NotificationContent {
     var title = ""
     var body = ""
+    /// What the person asked, when this answers a request sent from the watch.
+    var asked: String?
     var agent: WatchAgent?
     /// Plain-language reason this notice was sent; empty when the server did not send one.
     var why = ""
@@ -20,6 +22,12 @@ struct NotificationView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(content.title)
                     .font(.system(size: 14, weight: .bold, design: .rounded))
+                if let asked = content.asked {
+                    Text("Você pediu: \(asked)")
+                        .font(.system(size: 11, weight: .medium, design: .rounded))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
                 if !content.body.isEmpty {
                     Text(content.body)
                         .font(.system(size: 12, design: .rounded))
@@ -64,8 +72,9 @@ final class NotificationController: WKUserNotificationHostingController<Notifica
             agentId = state?.pending.first { $0.id == "s:" + id }?.agentId
         }
         let agent = state?.agent(agentId)
+        let asked = (info[PushKey.asked] as? String).flatMap { $0.isEmpty ? nil : String($0.prefix(80)) }
         let why = (info[PushKey.why] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        content = NotificationContent(title: c.title, body: c.body, agent: agent, why: why)
+        content = NotificationContent(title: c.title, body: c.body, asked: asked, agent: agent, why: why)
         // The buttons of the category. "Silenciar <Agente> 1 h" comes with the agent id, named from the cached
         // agent when there is one, and the generic label otherwise.
         let actions = Push.actions(for: c.categoryIdentifier, agentName: agent?.name)

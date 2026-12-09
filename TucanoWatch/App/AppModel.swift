@@ -2,6 +2,9 @@ import Foundation
 import Observation
 import WidgetKit
 
+/// Where the replies already presented as an arrival are remembered.
+let shownRepliesDefaultsKey = "arrival.shownReplies"
+
 /// A message the person just handed over; Home celebrates it for a few seconds.
 struct Delivery: Equatable, Sendable {
     let agentId: String?
@@ -37,6 +40,16 @@ final class AppModel {
     var replyToast: WatchReplyItem?
     @ObservationIgnored var replyToastTask: Task<Void, Never>?
     @ObservationIgnored var lastLatestReply: (id: String?, at: Double)?
+    /// What the person asked from this watch and where it stands (see AppModel+Asks).
+    var asks: [WatchAsk] = []
+    /// Keeps the app running after a spoken request (see AppModel+Hold).
+    @ObservationIgnored let hold = HoldSession()
+    @ObservationIgnored var slowNoticed = Set<String>()
+    /// An answer that arrived while the person was busy: opens when they are back on Home (see AppModel+Arrival).
+    @ObservationIgnored var deferredArrival: ArrivalPayload?
+    @ObservationIgnored var announcedArrivals = Set<String>()
+    /// Ids of the replies already presented as an arrival, newest last (kept across launches).
+    @ObservationIgnored var shownReplies: [String] = UserDefaults.standard.stringArray(forKey: shownRepliesDefaultsKey) ?? []
 
     var serverURLString: String {
         didSet { UserDefaults.standard.set(serverURLString, forKey: Self.serverKey) }
@@ -181,6 +194,7 @@ final class AppModel {
             }
             if screen == .offline { screen = .home }
             noticeNewReply(visible.replies)
+            syncAsks(visible.asks)
             reconcileScreen()
             refreshAttention()
             #if DEBUG
@@ -205,7 +219,7 @@ final class AppModel {
         settledIDs.formIntersection(Set(fresh.pending.map(\.id)).union((fresh.needs ?? []).map(\.settleKey)))
         let pending = fresh.pending.filter { !settledIDs.contains($0.id) }
         let needs = fresh.needs?.filter { !settledIDs.contains($0.settleKey) }
-        return WatchState(me: fresh.me, agents: fresh.agents, pending: pending, replies: fresh.replies, needs: needs)
+        return WatchState(me: fresh.me, agents: fresh.agents, pending: pending, replies: fresh.replies, needs: needs, asks: fresh.asks)
     }
 
     /// Leaves a decision/question screen whose item was resolved somewhere else.
@@ -252,6 +266,7 @@ final class AppModel {
     }
 
     func unpair() {
+        endHold()
         Keychain.delete()
         deviceKey = nil
         state = nil
@@ -260,6 +275,8 @@ final class AppModel {
         replyToast = nil
         replyToastTask?.cancel()
         lastLatestReply = nil
+        asks = []
+        deferredArrival = nil
         SharedStore.clear()
         WidgetCenter.shared.reloadAllTimelines()
         connection = .unpaired
@@ -343,7 +360,7 @@ final class AppModel {
     func settle(_ itemID: String) {
         settledIDs.insert(itemID)
         guard let current = state else { return }
-        state = WatchState(me: current.me, agents: current.agents, pending: current.pending.filter { $0.id != itemID }, replies: current.replies, needs: current.needs?.filter { $0.settleKey != itemID })
+        state = WatchState(me: current.me, agents: current.agents, pending: current.pending.filter { $0.id != itemID }, replies: current.replies, needs: current.needs?.filter { $0.settleKey != itemID }, asks: current.asks)
     }
 
     /// Applies a change to the replies summary at once (a reply read on the watch), and keeps the widgets in step.
@@ -351,7 +368,7 @@ final class AppModel {
         guard let current = state else { return }
         let next = change(current.replies)
         guard next != current.replies else { return }
-        let updated = WatchState(me: current.me, agents: current.agents, pending: current.pending, replies: next, needs: current.needs)
+        let updated = WatchState(me: current.me, agents: current.agents, pending: current.pending, replies: next, needs: current.needs, asks: current.asks)
         state = updated
         SharedStore.save(updated)
         WidgetCenter.shared.reloadAllTimelines()

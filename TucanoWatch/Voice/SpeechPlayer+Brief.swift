@@ -19,3 +19,16 @@ extension SpeechPlayer {
         return items[partIndex]
     }
 }
+
+/// The answer to a request: one clip from the server that opens with an echo of what the person asked, then the
+/// first sentence of the reply. It follows the briefing's path (one clip, the same prefetching and session).
+extension SpeechPlayer {
+    /// `auto` means nobody asked: it only plays when headphones are already connected, after a short chime.
+    func startArrival(replyId: String, agentId: String?, withAsk: Bool, api: API, speed: Double, own: Bool, auto: Bool) {
+        // Its own task: leaving the screen that asked must not cut the audio session setup short.
+        Task { [weak self] in
+            await self?.launch(.arrival(ArrivalClip(replyId: replyId, withAsk: withAsk), agentId: agentId),
+                               api: api, speed: speed, own: own, auto: auto)
+        }
+    }
+}

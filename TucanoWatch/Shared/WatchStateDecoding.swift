@@ -14,9 +14,18 @@ private struct LossyNeed: Decodable {
     init(from decoder: Decoder) throws { need = try? WatchNeed(from: decoder) }
 }
 
+/// Decodes one ask, or nil when its shape is unknown to this app build.
+private struct LossyAsk: Decodable {
+    let ask: WatchAsk?
+
+    init(from decoder: Decoder) throws {
+        ask = try? WatchAsk(from: decoder)
+    }
+}
+
 /// A newer server may send item types this app does not know yet: skip those instead of failing the whole state.
 extension WatchState {
-    private enum Keys: String, CodingKey { case me, agents, pending, replies, needs }
+    private enum Keys: String, CodingKey { case me, agents, pending, replies, needs, asks }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
@@ -32,5 +41,6 @@ extension WatchState {
         replies = (try? c.decodeIfPresent(WatchRepliesSummary.self, forKey: .replies)) ?? .empty
         // Needs decode one by one: a malformed need is dropped, never the whole list or the state.
         needs = try? c.decodeIfPresent([LossyNeed].self, forKey: .needs)?.compactMap(\.need)
+        asks = (try? c.decodeIfPresent([LossyAsk].self, forKey: .asks))?.compactMap(\.ask)
     }
 }

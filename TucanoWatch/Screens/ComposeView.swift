@@ -4,11 +4,14 @@ struct ComposeView: View {
     @Environment(AppModel.self) private var model
     @State private var text: String
     @State private var agentId: String?
+    /// The reply this text answers, so a send stays in its thread.
+    private let replyTo: String?
     @Environment(\.isLuminanceReduced) private var dim
 
-    init(draft: String, agentId: String?) {
+    init(draft: String, agentId: String?, replyTo: String? = nil) {
         _text = State(initialValue: draft)
         _agentId = State(initialValue: agentId)
+        self.replyTo = replyTo
     }
 
     private var selected: WatchAgent? { model.agent(agentId) ?? model.tuca }
@@ -88,6 +91,6 @@ struct ComposeView: View {
     private func send() {
         Haptics.click()
         let target = selected?.handle == "tuca" ? nil : selected?.id
-        Task { await model.say(trimmed, agentId: target) }
+        Task { await model.say(trimmed, agentId: target, replyTo: replyTo) }
     }
 }

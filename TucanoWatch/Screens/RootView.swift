@@ -29,6 +29,8 @@ struct RootView: View {
             // A reading aloud only goes on over the screens about that reply.
             if !new.keepsReading { speech.stop() }
             model.screenChanged(to: new)
+            // An answer that came while the person was busy opens now that they are home.
+            if new == .home { model.flushArrival() }
         }
         .onChange(of: phase, initial: true) { _, new in
             if new == .active {
@@ -50,7 +52,7 @@ struct RootView: View {
         case .queue: QueueView()
         case .listen(let intent): ListenView(intent: intent)
         case .route(let plan): RouteView(plan: plan)
-        case .sent(let agentId): SentView(agentId: agentId)
+        case .sent(let agentId, let asked): SentView(agentId: agentId, asked: asked)
         case .approval(let id): approvalScreen(id)
         case .question(let id):
             if let q = model.question(id) { closable(QuestionView(question: q)) } else { Color.clear.onAppear { model.advance() } }
@@ -62,9 +64,9 @@ struct RootView: View {
         case .reply(let payload): ReplyView(payload: payload)
         case .readAloud(let payload): ReadAloudView(payload: payload)
         case .briefing: BriefingView()
-        case .done(let payload): DoneView(payload: payload)
+        case .arrival(let payload): ArrivalView(payload: payload)
         case .decided(let info): DecidedView(info: info)
-        case .compose(let draft, let agentId): ComposeView(draft: draft, agentId: agentId)
+        case .compose(let draft, let agentId, let replyTo): ComposeView(draft: draft, agentId: agentId, replyTo: replyTo)
         case .delivery(let id): needScreen(id) { DeliveryView(need: $0) }
         case .task(let id): needScreen(id) { TaskSuggestionView(need: $0) }
         case .raisedHand(let id): needScreen(id) { RaisedHandView(need: $0) }

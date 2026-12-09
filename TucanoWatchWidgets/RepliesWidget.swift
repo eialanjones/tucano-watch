@@ -8,9 +8,17 @@ struct RepliesEntry: TimelineEntry {
     var summary: WatchRepliesSummary { state?.replies ?? .empty }
     var unread: Int { summary.unread }
 
-    /// Pushes the widget up in the Smart Stack while there are replies the person has not seen.
+    /// The newest request still being worked on. One older than 20 minutes is not trusted: the saved state is stale.
+    var working: WatchAsk? {
+        state?.asks?
+            .filter { $0.state == .working && date.timeIntervalSince($0.date) < 20 * 60 }
+            .max { $0.at < $1.at }
+    }
+
+    /// Pushes the widget up in the Smart Stack while there are replies the person has not seen,
+    /// and a little while a request is being worked on.
     var relevance: TimelineEntryRelevance? {
-        TimelineEntryRelevance(score: unread > 0 ? 100 : 0)
+        TimelineEntryRelevance(score: unread > 0 ? 100 : (working != nil ? 60 : 0))
     }
 }
 
@@ -90,6 +98,23 @@ struct RepliesWidgetView: View {
                         Text("+\(entry.unread - 1) \(entry.unread == 2 ? "nova" : "novas")")
                             .font(.system(size: 10, weight: .bold, design: .rounded))
                     }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else if let ask = entry.working {
+            // Waiting for an answer: only the agent and the time are shown, never what was asked.
+            let agent = entry.state?.agent(ask.agentId)
+            HStack(alignment: .top, spacing: 6) {
+                AvatarView(definition: agent?.avatar, color: agent?.tint ?? .tucanoOrange, state: .working, size: 24)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("\(agent?.name ?? "O agente") está nisso")
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .lineLimit(1)
+                        .widgetAccentable()
+                    Text("desde \(ReplyClock.hhmm(ask.date))")
+                        .font(.system(size: 11, design: .rounded))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -8,7 +8,9 @@ import SwiftUI
 ///   -wristDown             draw everything in the wrist-down (Always On, "mata ao luar") look
 ///   -hour <0-24>           paint the forest at this hour (ForestPalette reads it)
 ///   -screen <name>         after the first refresh open: home, replies, briefing, today, pace, queue, approval, question, skill, compose,
-///                          done / reply / listen (with -replyId <id> [-agentId <id>] [-body <push text>]),
+///                          arrival / speaking / followup (the answer screens: newest finished request, or -replyId <id>
+///                          [-agentId <id>] [-body <lead>] [-asked <text>]), sent (the newest request, or -asked <text> [-agentId <id>]),
+///                          reply / listen (with -replyId <id> [-agentId <id>] [-body <push text>]),
 ///                          notices (noticeTypes and quietHours open it too: they are pushed from there),
 ///                          digest (-noticeId <id> when no digest need is listed), delivery / task / hand / failure / goal
 ///                          (the first need of that kind in the list)
@@ -81,12 +83,25 @@ extension AppModel {
         case "skill":
             for item in pending { if case .skill(let k) = item { screen = .skill(k.id); return } }
         case "compose": screen = .compose(draft: "", agentId: nil)
-        case "done", "reply", "listen":
+        case "sent":
+            // The newest request the server knows, or the one given on the command line.
+            let ask = state?.asks?.max { $0.at < $1.at }
+            let text = DebugLaunch.value("-asked") ?? ask?.text ?? "Quantos erros tivemos hoje?"
+            screen = .sent(agentId: DebugLaunch.value("-agentId") ?? ask?.agentId, asked: text)
+        case "arrival", "speaking", "followup":
+            // A real finished request from the server, unless -replyId says which reply to show.
+            let ask = state?.asks?.filter { $0.state == .done && $0.replyId != nil }.max { $0.at < $1.at }
+            guard let id = DebugLaunch.value("-replyId") ?? ask?.replyId ?? state?.replies.latest?.id else { return }
+            let lead = DebugLaunch.value("-body") ?? (state?.replies.latest?.id == id ? state?.replies.latest?.lead : nil) ?? ""
+            let asked = DebugLaunch.value("-asked") ?? ask?.text
+            screen = .arrival(ArrivalPayload(agentId: DebugLaunch.value("-agentId") ?? ask?.agentId, replyId: id,
+                                             askId: ask?.id, asked: asked, body: lead))
+        case "reply", "listen":
             // -replyId <id> -agentId <id> -body <text>: a real reply from the server, opened as a push would.
             guard let id = DebugLaunch.value("-replyId") else { return }
             let agent = DebugLaunch.value("-agentId"), body = DebugLaunch.value("-body") ?? ""
             let reply = ReplyPayload(id: id, agentId: agent, preview: body)
-            screen = name == "done" ? .done(DonePayload(agentId: agent, body: body, replyId: id)) : name == "reply" ? .reply(reply) : .readAloud(reply)
+            screen = name == "reply" ? .reply(reply) : .readAloud(reply)
         case "approval":
             for item in pending { if case .approval(let a) = item { screen = .approval(a.id); return } }
         case "question":

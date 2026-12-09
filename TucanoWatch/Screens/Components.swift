@@ -13,10 +13,11 @@ struct TintedBackground: View {
     }
 }
 
-/// A ring that drains over `cancelWindow` seconds.
+/// A ring that drains over `duration` seconds (the 3 s cancel window unless told otherwise).
 struct CountdownRing: View {
     let tint: Color
     var lineWidth: CGFloat = 4
+    var duration: Double = cancelWindow
     @Environment(\.isLuminanceReduced) private var dim
     @State private var progress: CGFloat = 1
 
@@ -28,7 +29,7 @@ struct CountdownRing: View {
             .rotationEffect(.degrees(-90))
             .background(Circle().stroke(ink.opacity(0.2), lineWidth: lineWidth))
             .onAppear {
-                withAnimation(.linear(duration: cancelWindow)) { progress = 0 }
+                withAnimation(.linear(duration: duration)) { progress = 0 }
             }
     }
 }

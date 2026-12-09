@@ -149,6 +149,45 @@ struct WatchState: Codable, Hashable, Sendable {
     var replies: WatchRepliesSummary = .empty
     /// What needs the person, ranked by the server. An older server omits it: the app falls back to `pending`.
     var needs: [WatchNeed]? = nil
+    /// What the person asked from this watch and where it stands. An older server omits it: nil.
+    var asks: [WatchAsk]? = nil
+}
+
+/// One request sent from the watch ("Junior, quantos erros tivemos hoje?") and how it is going.
+struct WatchAsk: Codable, Identifiable, Hashable, Sendable {
+    enum State: String, Codable, Sendable { case working, done, stopped }
+
+    let id: String // the sent message's id (the `messageId` the say call returned)
+    let agentId: String?
+    let text: String
+    let at: Double // ms since 1970
+    var state: State
+    /// The reply that answers it, once `state` is "done".
+    var replyId: String?
+
+    private enum CodingKeys: String, CodingKey { case id, agentId, text, at, state, replyId }
+
+    init(id: String, agentId: String?, text: String, at: Double, state: State, replyId: String? = nil) {
+        self.id = id
+        self.agentId = agentId
+        self.text = text
+        self.at = at
+        self.state = state
+        self.replyId = replyId
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        agentId = try c.decodeIfPresent(String.self, forKey: .agentId)
+        text = try c.decodeIfPresent(String.self, forKey: .text) ?? ""
+        at = try c.decode(Double.self, forKey: .at)
+        // A state this build does not know is never shown as "working".
+        state = (try? c.decodeIfPresent(State.self, forKey: .state)) ?? .stopped
+        replyId = try c.decodeIfPresent(String.self, forKey: .replyId)
+    }
+
+    var date: Date { Date(timeIntervalSince1970: at / 1000) }
 }
 
 struct DecideRequest: Codable, Sendable {
@@ -184,6 +223,8 @@ struct HearResponse: Codable, Sendable {
 struct SayRequest: Codable, Sendable {
     let text: String
     let agentId: String?
+    /// A reply id: the words continue that thread instead of opening a new one.
+    var replyTo: String? = nil
 }
 
 struct SayResponse: Codable, Sendable {
@@ -223,4 +264,7 @@ enum PushKey {
     static let noticeId = "noticeId"
     static let taskId = "taskId"
     static let conversationId = "conversationId"
+    /// On a DONE push that answers a request sent from the watch: the request's id and its text (80 characters at most).
+    static let askId = "askId"
+    static let asked = "asked"
 }

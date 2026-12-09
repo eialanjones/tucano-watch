@@ -21,6 +21,9 @@ struct PushInfo: Sendable {
     var conversationId: String?
     /// The system delivers it without sound or banner (interruption level passive).
     var passive: Bool
+    /// On a DONE push that answers a request sent from the watch: its id and its text.
+    var askId: String?
+    var asked: String?
     var actionId: String?
     var text: String?
 
@@ -42,6 +45,8 @@ struct PushInfo: Sendable {
         taskId = info[PushKey.taskId] as? String
         conversationId = info[PushKey.conversationId] as? String
         passive = content.interruptionLevel == .passive
+        askId = info[PushKey.askId] as? String
+        asked = (info[PushKey.asked] as? String).flatMap { $0.isEmpty ? nil : String($0.prefix(80)) }
         self.actionId = actionId
         self.text = text
     }
@@ -58,21 +63,11 @@ extension AppModel {
         }
         // Call: the wrist signature of its group replaces the system sound.
         let hasLevel = info.level != nil
-        if hasLevel, let group = NoticeType(wire: info.type).hapticGroup { await Haptics.signature(group) }
+        // (An answer has its own arrival haptic, below.)
+        if hasLevel, info.category != "DONE", let group = NoticeType(wire: info.type).hapticGroup { await Haptics.signature(group) }
         if info.category == "DONE" {
-            if !hasLevel { Haptics.notification() }
-            // Only a call that arrives while Home is showing may open its screen.
-            if screen == .home, !hasLevel || info.level == "call" {
-                screen = .done(DonePayload(agentId: info.agentId, body: info.body, replyId: info.replyId))
-                await refresh()
-                return []
-            }
-            if !hasLevel {
-                let name = agent(info.agentId)?.name ?? "O agente"
-                showNotice("\(name) terminou")
-                await refresh()
-                return []
-            }
+            // An answer opens now, or waits for Home when the person is busy; it has its own haptic.
+            arrive(info.arrival, forced: false)
             await refresh()
             return [.banner]
         }
@@ -157,21 +152,31 @@ extension AppModel {
                 Haptics.failure()
             }
             await refresh()
-        case "read-all", "listen":
+        case "listen":
+            // The person asked to hear it: the answer opens and is read, with a failure shown if there are no headphones.
+            await refresh()
+            var payload = info.arrival
+            // Only an answer with a reply id can be read; without one it simply opens.
+            if payload.replyId != nil { payload.speak = .asked }
+            arrive(payload, forced: true)
+        case "respond":
+            await refresh()
+            if let id = info.replyId { markShown(id) }
+            startListening(.command(agentId: info.agentId, replyTo: info.replyId))
+        case "read-all":
             await refresh()
             guard let id = info.replyId else {
-                screen = .done(DonePayload(agentId: info.agentId, body: info.body, replyId: nil))
+                arrive(info.arrival, forced: true)
                 return
             }
-            let payload = ReplyPayload(id: id, agentId: info.agentId, preview: info.body)
-            screen = info.actionId == "listen" ? .readAloud(payload) : .reply(payload)
+            screen = .reply(ReplyPayload(id: id, agentId: info.agentId, preview: info.body))
         default:
             await refresh()
             switch info.category {
             case "SKILL":
                 if let id = info.skillId, skill(id) != nil { screen = .skill(id) }
             case "DONE":
-                screen = .done(DonePayload(agentId: info.agentId, body: info.body, replyId: info.replyId))
+                arrive(info.arrival, forced: true)
             case "ASK":
                 if let id = info.messageId, question(id) != nil { screen = .question(id) }
             case "DELIVERY", "TASK", "HAND", "FAIL", "GOAL", "DIGEST":

@@ -5,7 +5,7 @@ import SwiftUI
 /// `g` is already in the 0…200 figure frame. Matches `nightToucanSVG` in the preview.
 enum TucaNight {
     static func draw(in g: inout GraphicsContext, scale: Double, rotation: Double, hop: Double,
-                     waiting: Bool, pupil: CGPoint, pupilRadius: Double) {
+                     waiting: Bool, pupil: CGPoint, pupilRadius: Double, mouth: Double = 0) {
         typealias G = TucaGeometry
         let moon = NightInk.moon
         let disc = G.disc()
@@ -43,8 +43,13 @@ enum TucaNight {
         let lower = G.lowerBeak(), upper = G.upperBeak()
         let lowerTL = CGPoint(x: 106.5, y: 112.8), lowerBR = CGPoint(x: 182.3, y: 139.7)
         let upperTL = CGPoint(x: 106.5, y: 52.6), upperBR = CGPoint(x: 186.4, y: 112.8)
-        bird.fill(lower, with: .color(Color(hex: "#120b05")))
-        bird.stroke(lower, with: rim(lowerTL, lowerBR, 0.7), style: StrokeStyle(lineWidth: 2.2, lineJoin: .round))
+        // The jaw turns around the hinge while the voice plays (a fixed small opening when the wrist is down).
+        var jaw = bird
+        jaw.translateBy(x: G.hinge.x, y: G.hinge.y)
+        jaw.rotate(by: .degrees(mouth))
+        jaw.translateBy(x: -G.hinge.x, y: -G.hinge.y)
+        jaw.fill(lower, with: .color(Color(hex: "#120b05")))
+        jaw.stroke(lower, with: rim(lowerTL, lowerBR, 0.7), style: StrokeStyle(lineWidth: 2.2, lineJoin: .round))
         bird.fill(upper, with: .color(Color(hex: "#1b1007")))
         var tip = bird
         tip.clip(to: upper)
